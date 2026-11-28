@@ -28,6 +28,8 @@ import { getWorkflow, updateWorkflow, deleteWorkflow } from "../agent-workflows"
 import { getLocalTemplate, deleteLocalTemplate } from "../agent-templates";
 import { getConversation, saveConversation, deleteConversation } from "../chat/conversation-store";
 import { FormService } from "../forms/service";
+import { readFeedback, appendFeedback } from "../agent-feedback";
+import { readBuildRecord, recordBuildEvent } from "../build-orchestrator/build-log";
 
 const HOSTILE = [
   "../victim",
@@ -151,6 +153,51 @@ describe("stores refuse a traversing id (Security W48 H1)", () => {
       await expect(svc.create(name, {}, {})).rejects.toThrow();
     }
     await victimIntact();
+  });
+
+  // Security W44 NY-K-A names agent-feedback.ts too: `agents/<agentId>/feedback.json`
+  // with an agentId from the URL, plus mkdir + write — so a hostile id could read
+  // or overwrite a feedback.json in any directory and create the directory tree.
+  it("agent feedback: a hostile agent id reads nothing, writes nothing, creates no directory", async () => {
+    const victimDir = path.join(DATA_DIR, "victimdir");
+    await fs.mkdir(victimDir, { recursive: true });
+    const victimFile = path.join(victimDir, "feedback.json");
+    const victimBody = JSON.stringify([{ id: "v", type: "rejection", notes: "secret", createdAt: "2026-01-01T00:00:00.000Z" }]);
+    await fs.writeFile(victimFile, victimBody);
+    const before = (await fs.readdir(DATA_DIR)).sort();
+
+    for (const id of ["../victimdir", "../../" + path.basename(DATA_DIR) + "/victimdir", "..", ".", "a/b", "", "x".repeat(200)]) {
+      expect(await readFeedback(id), id).toEqual([]);
+      await expect(appendFeedback(id, { type: "rejection", notes: "pwned" })).rejects.toThrow();
+    }
+    expect(await fs.readFile(victimFile, "utf-8")).toBe(victimBody);
+    expect((await fs.readdir(DATA_DIR)).sort()).toEqual(before);
+  });
+
+  // The W44 report asks for a grep of the rest of lib/ for `${id}.json`. That
+  // found build-log.ts: `sha` comes straight from ?sha= on /api/builder/status
+  // and the route returns the parsed file.
+  it("build log: a hostile sha or site id reads nothing, writes nothing, creates no directory", async () => {
+    const before = (await fs.readdir(DATA_DIR)).sort();
+    for (const id of HOSTILE) {
+      expect(await readBuildRecord("site1", id), `sha ${id}`).toBeNull();
+      await expect(recordBuildEvent({ siteId: "site1", sha: id, phase: "init" })).rejects.toThrow();
+      expect(await readBuildRecord(id, "abc123"), `site ${id}`).toBeNull();
+      await expect(recordBuildEvent({ siteId: id, sha: "abc123", phase: "init" })).rejects.toThrow();
+    }
+    await victimIntact();
+    expect((await fs.readdir(DATA_DIR)).sort()).toEqual(before);
+  });
+
+  it("build log CONTROL: a real sha still records and reads back", async () => {
+    await recordBuildEvent({ siteId: "site1", sha: "0a1b2c3d4e5f", phase: "init" });
+    expect((await readBuildRecord("site1", "0a1b2c3d4e5f"))?.sha).toBe("0a1b2c3d4e5f");
+  });
+
+  it("agent feedback CONTROL: a legitimate agent id still appends and reads back", async () => {
+    const e = await appendFeedback("agent-1764331200000-a1b2c3", { type: "rejection", notes: "too long" });
+    const back = await readFeedback("agent-1764331200000-a1b2c3");
+    expect(back.map((x) => x.id)).toEqual([e.id]);
   });
 
   it("CONTROL: a legitimate id still round-trips in every store", async () => {

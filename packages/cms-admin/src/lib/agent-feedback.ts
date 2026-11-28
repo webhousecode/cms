@@ -14,6 +14,7 @@
 import fs from "fs/promises";
 import path from "path";
 import { getActiveSitePaths } from "./site-paths";
+import { isSafeFileId, InvalidIdError } from "./safe-file-id";
 
 export type FeedbackType = "correction" | "rejection" | "edit";
 
@@ -36,11 +37,15 @@ export interface FeedbackEntry {
 const MAX_ENTRIES = 200;
 
 async function getFeedbackPath(agentId: string): Promise<string> {
+  // Security W44 NY-K-A — agentId comes from the URL and becomes a directory
+  // name that appendFeedback then mkdir -p's and writes into.
+  if (!isSafeFileId(agentId)) throw new InvalidIdError();
   const { dataDir } = await getActiveSitePaths();
   return path.join(dataDir, "agents", agentId, "feedback.json");
 }
 
 export async function readFeedback(agentId: string): Promise<FeedbackEntry[]> {
+  if (!isSafeFileId(agentId)) return [];
   const filePath = await getFeedbackPath(agentId);
   try {
     const raw = await fs.readFile(filePath, "utf-8");

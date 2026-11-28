@@ -17,6 +17,7 @@ import {
 } from "@/lib/agent-feedback";
 import { denyViewers } from "@/lib/require-role";
 import { getServerTSafe } from "@/i18n/server";
+import { isSafeFileId } from "@/lib/safe-file-id";
 
 export async function GET(
   request: NextRequest,
@@ -40,6 +41,10 @@ export async function POST(
   const denied = await denyViewers();
   if (denied) return denied;
   const { id } = await params;
+  // Security W44 NY-K-A — the agent id becomes a directory name.
+  if (!isSafeFileId(id)) {
+    return NextResponse.json({ error: t("errApi.common.invalidBody") }, { status: 400 });
+  }
 
   const body = (await request.json().catch(() => null)) as {
     type?: FeedbackType;

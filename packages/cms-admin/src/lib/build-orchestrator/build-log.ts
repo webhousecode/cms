@@ -24,6 +24,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { getActiveSitePaths } from "../site-paths";
+import { isSafeFileId, InvalidIdError } from "../safe-file-id";
 
 export type BuildPhase =
   | "init"
@@ -72,6 +73,9 @@ async function withLock<T>(key: string, fn: () => Promise<T>): Promise<T> {
 }
 
 async function buildFilePath(siteId: string, sha: string): Promise<string> {
+  // Security W44 (grep of lib/ for `${id}.json`) — `sha` is ?sha= on
+  // /api/builder/status and both ids become path segments below.
+  if (!isSafeFileId(siteId) || !isSafeFileId(sha)) throw new InvalidIdError();
   const { dataDir } = await getActiveSitePaths();
   const dir = path.join(dataDir, "builds", siteId);
   mkdirSync(dir, { recursive: true });
@@ -117,6 +121,7 @@ export async function recordBuildEvent(args: {
 }
 
 export async function readBuildRecord(siteId: string, sha: string): Promise<BuildRecord | null> {
+  if (!isSafeFileId(siteId) || !isSafeFileId(sha)) return null;
   const file = await buildFilePath(siteId, sha);
   if (!existsSync(file)) return null;
   return JSON.parse(readFileSync(file, "utf-8")) as BuildRecord;
