@@ -532,6 +532,9 @@ export async function proxy(request: NextRequest) {
             name: tokenEntry.name,
             role: "admin",
             scopes: tokenEntry.scopes,
+            // Security W44 NY-HØJ-D — `sub` is the token's OWNER; this mark is
+            // what lets instance-wide checks tell a token from its owner.
+            viaToken: true,
           })
             .setProtectedHeader({ alg: "HS256" })
             .setExpirationTime("5m")

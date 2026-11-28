@@ -30,6 +30,12 @@ export async function POST(req: Request) {
   if (!user) {
     return NextResponse.json({ error: t("errApi.common.notAuthenticated") }, { status: 401 });
   }
+  // Security W44 NY-HØJ-C — this mints a full 7-day login for the cookie's user.
+  // The 30-day inline-edit token (localStorage on the customer's site, or
+  // ?cms_edit=) used as a cookie must never be able to ask for one.
+  if (user.editSession === true) {
+    return NextResponse.json({ error: t("system.mobile.editSessionNotMobile") }, { status: 403 });
+  }
 
   // Use the request URL as the server URL the mobile app will talk to.
   // The desktop user could override this via the request body if they want

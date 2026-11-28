@@ -30,6 +30,12 @@ export async function GET(req: NextRequest) {
     );
   }
 
+  // Security W44 NY-HØJ-C — see pair/route.ts: an inline-edit session is not a login.
+  if (user.editSession === true) {
+    const { getServerTSafe } = await import("@/i18n/server");
+    return NextResponse.json({ error: (await getServerTSafe())("system.mobile.editSessionNotMobile") }, { status: 403 });
+  }
+
   // Detect LAN IP for the server URL
   const fwdHost = req.headers.get("x-forwarded-host") ?? req.headers.get("host") ?? "";
   const fwdProto = req.headers.get("x-forwarded-proto") ?? "https";

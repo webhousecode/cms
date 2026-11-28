@@ -65,6 +65,16 @@ export interface SessionPayload {
    */
   lens?: boolean;
   lensWrite?: boolean;
+  /**
+   * Security W44 NY-HØJ-D — set by proxy.ts on the short-lived JWT it mints for
+   * a `wh_` access token. The `sub` of that JWT is the token's OWNER, so without
+   * this mark a token owned by the instance admin looked like the instance admin
+   * to every check that reads `sub`. Instance-wide operations (registry, MCP
+   * servers, beam, wp-migrate) refuse it.
+   */
+  viaToken?: boolean;
+  /** F157 — the 30-day inline-edit token; it is not a login (proxy.ts allowlist). */
+  editSession?: boolean;
 }
 
 export const COOKIE_NAME = "cms-session";

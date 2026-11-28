@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join, dirname, resolve } from "node:path";
 import { getSessionUser, type UserRole } from "@/lib/auth";
-import { requireInstanceAdmin, isInstanceAdmin, requirePermissionOnSite, siteAdminUpdateAllowed } from "@/lib/instance-admin";
+import { requireInstanceAdmin, isInstanceOperator, requirePermissionOnSite, siteAdminUpdateAllowed } from "@/lib/instance-admin";
 import { CAPABILITY_PROFILES } from "@/lib/capabilities-shared";
 import { getAccessibleSiteIds } from "@/lib/team-access";
 import {
@@ -99,7 +99,7 @@ export async function POST(request: NextRequest) {
     updates?: Partial<SiteEntry>;
   };
 
-  if (body.action === "update-site" && !(await isInstanceAdmin())) {
+  if (body.action === "update-site" && !(await isInstanceOperator())) {
     if (!body.orgId || !body.siteId) return NextResponse.json({ error: t("errCms.shared.orgIdSiteIdRequired") }, { status: 400 });
     const denied = await requirePermissionOnSite("settings.edit", body.orgId, body.siteId); if (denied) return denied;
     const reg = await loadRegistry();
@@ -108,7 +108,7 @@ export async function POST(request: NextRequest) {
     if (!siteAdminUpdateAllowed(current, (body.updates ?? {}) as Record<string, unknown>)) {
       return NextResponse.json({ error: t("errCms.shared.instanceAdminPaths") }, { status: 403 });
     }
-  } else if (body.action === "update-org" && !(await isInstanceAdmin())) {
+  } else if (body.action === "update-org" && !(await isInstanceOperator())) {
     if (!body.orgId) return NextResponse.json({ error: t("errCms.shared.orgIdRequired") }, { status: 400 });
     const reg = await loadRegistry();
     const org = reg?.orgs.find((o) => o.id === body.orgId);

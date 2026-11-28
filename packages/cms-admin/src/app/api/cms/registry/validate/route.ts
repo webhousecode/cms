@@ -10,10 +10,10 @@ import { getServerTSafe } from "@/i18n/server";
 async function guardConfigLoad(configPath: string): Promise<Response | null> {
   const denied = await requirePermission("settings.edit"); if (denied) return denied;
   const { getActiveSitePaths } = await import("@/lib/site-paths");
-  const { isInstanceAdmin } = await import("@/lib/instance-admin");
+  const { isInstanceOperator } = await import("@/lib/instance-admin");
   let active: string | null = null;
   try { active = (await getActiveSitePaths()).configPath; } catch { active = null; }
-  if (!configLoadAllowed(configPath, active, { instanceAdmin: await isInstanceAdmin() })) {
+  if (!configLoadAllowed(configPath, active, { instanceAdmin: await isInstanceOperator() })) {
     return NextResponse.json({ error: (await getServerTSafe())("errCms.shared.activeConfigOnly") }, { status: 403 });
   }
   return null;

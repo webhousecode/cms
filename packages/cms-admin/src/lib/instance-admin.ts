@@ -21,7 +21,7 @@ import { isSelfDescribingPrincipal } from "./require-role";
 import { ROLE_PERMISSIONS, hasPermission } from "./permissions-shared";
 import type { SiteEntry } from "./site-registry";
 
-type Session = { sub?: string; role?: string } | null | undefined;
+type Session = { sub?: string; role?: string; viaToken?: boolean } | null | undefined;
 
 /** Pure: the instance admin is a real user with CMS-wide role "admin", or an
  *  internal admin principal (dev/service token). Lens is read-only → never. */
@@ -40,12 +40,45 @@ async function currentSession() {
   return getSessionUser(await cookies());
 }
 
-/** 403 unless the caller is the instance admin. Bearer tokens never qualify. */
+/** Security W44 NY-HØJ-D — proxy.ts marks the JWT it mints for a `wh_` token. */
+export function isTokenSession(session: Session): boolean {
+  return session?.viaToken === true;
+}
+
+/**
+ * Pure: may this session perform an INSTANCE-WIDE operation (registry, MCP
+ * servers, beam, wp-migrate, loading an arbitrary cms.config.ts)? The instance
+ * admin, yes — but never through an access token. A token acts for its owner on
+ * the sites its scope names; it is not the owner at the keyboard, and "any
+ * token owned by the instance admin may run code on the server" turned a leaked
+ * READ token into remote code execution.
+ *
+ * Deliberately NOT folded into isInstanceAdminUser: token-owner.ts asks that
+ * question about the token's OWNER (a claim-less session) to decide where the
+ * token may act, and that must keep working.
+ */
+export function isInstanceAdminOperator(session: Session, users: { id: string; role?: UserRole }[]): boolean {
+  if (isTokenSession(session)) return false;
+  return isInstanceAdminUser(session, users);
+}
+
+/** 403 unless the caller is the instance admin. Access tokens never qualify. */
 export async function requireInstanceAdmin(): Promise<Response | null> {
   const session = await currentSession();
   if (!session) return NextResponse.json({ error: (await serverT())("system.auth.unauthorized") }, { status: 401 });
-  if (isInstanceAdminUser(session, await getUsers())) return null;
+  if (isInstanceAdminOperator(session, await getUsers())) return null;
   return NextResponse.json({ error: (await serverT())("system.auth.instanceAdminOnly") }, { status: 403 });
+}
+
+/**
+ * The instance-wide form of isInstanceAdmin(): false for an access token. Use it
+ * where being the instance admin unlocks something that reaches beyond one site
+ * (any registry field, any config path). isInstanceAdmin() stays for the per-site
+ * permission shortcut, where a token is already bound by its scope and its owner.
+ */
+export async function isInstanceOperator(): Promise<boolean> {
+  const session = await currentSession();
+  return !!session && isInstanceAdminOperator(session, await getUsers());
 }
 
 export async function isInstanceAdmin(): Promise<boolean> {

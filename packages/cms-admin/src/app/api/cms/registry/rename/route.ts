@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { loadRegistry, saveRegistry } from "@/lib/site-registry";
-import { isInstanceAdmin, requirePermissionOnSite, siteAdminUpdateAllowed } from "@/lib/instance-admin";
+import { isInstanceOperator, requirePermissionOnSite, siteAdminUpdateAllowed } from "@/lib/instance-admin";
 import { getServerTSafe } from "@/i18n/server";
 
 /**
@@ -42,7 +42,7 @@ export async function POST(request: NextRequest) {
   }
 
   const { orgId: _o, siteId: _s, ...updates } = body;
-  if (!(await isInstanceAdmin()) && !siteAdminUpdateAllowed(site, updates)) {
+  if (!(await isInstanceOperator()) && !siteAdminUpdateAllowed(site, updates)) {
     return NextResponse.json({ error: t("errCms.shared.instanceAdminPaths") }, { status: 403 });
   }
 
