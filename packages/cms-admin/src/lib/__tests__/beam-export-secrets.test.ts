@@ -105,9 +105,24 @@ describe("secret FILES are left out of the archive", () => {
     "github-service-token.json",
     "page-build-webhook-secret.json",
     "invitations.json",
+    "beam-tokens.json",
+    // Found by exercising the export against production after the first fix: the
+    // archive still carried the instance's user list (password hashes, TOTP
+    // secrets, passkeys), its API-token list, push device tokens and the MCP
+    // server config (spawn commands + env). None of that belongs in a site archive.
+    "users.json",
+    "access-tokens.json",
+    "device_tokens.json",
+    "mcp-servers.json",
   ])("%s is excluded", (name) => {
     expect(EXCLUDED_DATA_FILES.has(name)).toBe(true);
     expect(redactDataFile(name, JSON.stringify({ keys: [{ key: "SENTINEL-MCP-KEY" }] })).include).toBe(false);
+  });
+
+  it("a backup copy of an excluded file is excluded too (users.json.bak was in the archive)", () => {
+    for (const name of ["users.json.bak", "mcp-config.json.bak", "anything.json.bak", "notes.bak"]) {
+      expect(redactDataFile(name, "{}").include, name).toBe(false);
+    }
   });
 
   it("a secret-bearing file that does not parse is excluded, never copied raw", () => {

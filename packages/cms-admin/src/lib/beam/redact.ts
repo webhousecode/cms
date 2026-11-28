@@ -23,7 +23,17 @@ export const EXCLUDED_DATA_FILES = new Set([
   "page-build-webhook-secret.json",
   "invitations.json", // pending invitation tokens = a way to become a member
   "beam-tokens.json", // push already skipped it; export did not
+  // Instance-level credential stores. They sit in a site's `_data/` on some
+  // installs (legacy copies) and the first version of this fix missed them; a
+  // live export of webhouse.app still carried all four:
+  "users.json", // password hashes, TOTP secrets, passkeys — for every user on the instance
+  "access-tokens.json", // the API-token list (hashes + prefixes)
+  "device_tokens.json", // push device tokens
+  "mcp-servers.json", // MCP server spawn commands + env
 ]);
+
+/** `users.json.bak`, `mcp-config.json.bak`, ... — a backup holds the same secrets. */
+const BACKUP_SUFFIX = /\.bak$/i;
 
 export type RedactedDataFile =
   | { include: false }
@@ -38,7 +48,7 @@ export type RedactedDataFile =
  *  - anything else                  → unchanged
  */
 export function redactDataFile(entry: string, content: string): RedactedDataFile {
-  if (EXCLUDED_DATA_FILES.has(entry)) return { include: false };
+  if (EXCLUDED_DATA_FILES.has(entry) || BACKUP_SUFFIX.test(entry)) return { include: false };
 
   const named = SECRET_FIELDS[entry];
   if (!named) return { include: true, content, secrets: [] };
