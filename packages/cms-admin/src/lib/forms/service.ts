@@ -10,6 +10,7 @@ import fs from "fs/promises";
 import path from "path";
 import crypto from "crypto";
 import type { FormSubmission } from "./types";
+import { isSafeFileId, jsonPathIn, InvalidIdError } from "../safe-file-id";
 
 /** Loaded on the error path only — the i18n server module pulls in the auth chain. */
 async function notFoundMessage(): Promise<string> {
@@ -21,10 +22,13 @@ export class FormService {
   constructor(private dataDir: string) {}
 
   private dir(formName: string): string {
+    // Security W48 H1 — the form name is a directory name; never a dot or slash.
+    if (!isSafeFileId(formName)) throw new InvalidIdError();
     return path.join(this.dataDir, "submissions", formName);
   }
 
   async list(formName: string, opts?: { status?: FormSubmission["status"] }): Promise<FormSubmission[]> {
+    if (!isSafeFileId(formName)) return [];
     const dir = this.dir(formName);
     let files: string[];
     try {
@@ -51,7 +55,7 @@ export class FormService {
 
   async get(formName: string, id: string): Promise<FormSubmission | null> {
     try {
-      const raw = await fs.readFile(path.join(this.dir(formName), `${id}.json`), "utf-8");
+      const raw = await fs.readFile(jsonPathIn(this.dir(formName), id), "utf-8");
       return JSON.parse(raw) as FormSubmission;
     } catch {
       return null;
@@ -85,13 +89,13 @@ export class FormService {
     if (!sub) throw new Error(await notFoundMessage());
     sub.status = status;
     if (status === "read" && !sub.readAt) sub.readAt = new Date().toISOString();
-    await fs.writeFile(path.join(this.dir(formName), `${id}.json`), JSON.stringify(sub, null, 2));
+    await fs.writeFile(jsonPathIn(this.dir(formName), id), JSON.stringify(sub, null, 2));
     return sub;
   }
 
   async delete(formName: string, id: string): Promise<void> {
     try {
-      await fs.unlink(path.join(this.dir(formName), `${id}.json`));
+      await fs.unlink(jsonPathIn(this.dir(formName), id));
     } catch {
       throw new Error(await notFoundMessage());
     }

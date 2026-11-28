@@ -19,6 +19,7 @@
 import fs from "fs/promises";
 import path from "path";
 import { getActiveSitePaths } from "./site-paths";
+import { jsonPathIn } from "./safe-file-id";
 
 export interface WorkflowStep {
   /** Stable id within the workflow (for drag-and-drop reordering later) */
@@ -93,7 +94,7 @@ export async function listWorkflows(): Promise<AgentWorkflow[]> {
 export async function getWorkflow(id: string): Promise<AgentWorkflow | null> {
   const dir = await getWorkflowsDir();
   try {
-    const raw = await fs.readFile(path.join(dir, `${id}.json`), "utf-8");
+    const raw = await fs.readFile(jsonPathIn(dir, id), "utf-8");
     return migrate(JSON.parse(raw));
   } catch {
     return null;
@@ -153,11 +154,11 @@ export async function updateWorkflow(
     updatedAt: new Date().toISOString(),
   };
   const dir = await getWorkflowsDir();
-  await fs.writeFile(path.join(dir, `${id}.json`), JSON.stringify(updated, null, 2));
+  await fs.writeFile(jsonPathIn(dir, id), JSON.stringify(updated, null, 2));
   return updated;
 }
 
 export async function deleteWorkflow(id: string): Promise<void> {
   const dir = await getWorkflowsDir();
-  await fs.unlink(path.join(dir, `${id}.json`));
+  await fs.unlink(jsonPathIn(dir, id));
 }

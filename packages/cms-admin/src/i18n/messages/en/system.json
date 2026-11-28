@@ -102,6 +102,7 @@
     "fieldRequired": "{field} is required",
     "resendKeyMissing": "Resend API key not configured. Go to Settings → Email.",
     "importJsonShape": "JSON must be an array of objects or an object with a data/items/documents array",
+    "importJsFrontMatter": "JavaScript front matter (---js) is not supported in imports. Use YAML or JSON.",
     "importInvalidDate": "Invalid date: {value}",
     "importNotNumber": "Not a number: {value}",
     "invitationExists": "An active invitation already exists for this email",

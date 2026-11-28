@@ -1,6 +1,7 @@
 import fs from "fs/promises";
 import path from "path";
 import { getActiveSitePaths } from "./site-paths";
+import { jsonPathIn } from "./safe-file-id";
 
 // Default agents seeded on first run
 const DEFAULT_AGENTS: Omit<AgentConfig, "createdAt" | "updatedAt">[] = [
@@ -185,7 +186,7 @@ export async function listAgents(): Promise<AgentConfig[]> {
 export async function getAgent(id: string): Promise<AgentConfig | null> {
   const dir = await getAgentsDir();
   try {
-    const raw = await fs.readFile(path.join(dir, `${id}.json`), "utf-8");
+    const raw = await fs.readFile(jsonPathIn(dir, id), "utf-8");
     return JSON.parse(raw) as AgentConfig;
   } catch {
     return null;
@@ -227,11 +228,11 @@ export async function updateAgent(
   };
 
   const dir = await getAgentsDir();
-  await fs.writeFile(path.join(dir, `${id}.json`), JSON.stringify(updated, null, 2));
+  await fs.writeFile(jsonPathIn(dir, id), JSON.stringify(updated, null, 2));
   return updated;
 }
 
 export async function deleteAgent(id: string): Promise<void> {
   const dir = await getAgentsDir();
-  await fs.unlink(path.join(dir, `${id}.json`));
+  await fs.unlink(jsonPathIn(dir, id));
 }

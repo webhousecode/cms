@@ -31,7 +31,7 @@ export async function POST(request: NextRequest) {
       const mdFiles = await Promise.all(
         files.map(async (f) => ({ name: f.name, content: await f.text() })),
       );
-      const parsed = parseMarkdownFiles(mdFiles);
+      const parsed = parseMarkdownFiles(mdFiles, t);
       records = parsed.records;
       fields = parsed.fields;
     } else {

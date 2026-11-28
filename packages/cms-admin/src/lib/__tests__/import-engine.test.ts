@@ -91,6 +91,35 @@ describe("parseFile — Markdown", () => {
   });
 });
 
+// Security W48 H2 — gray-matter's default `javascript` engine eval()s a
+// `---js` front-matter block, which gave a site admin code execution on the
+// server (and the whole environment) just by uploading a .md file. The probe
+// below only sets a global; a real payload would read process.env.
+describe("parseFile — Markdown front matter is never executed", () => {
+  const PROBE = "__W48_H2_PROBE__";
+  const evil = (lang: string) =>
+    `---${lang}\n({ title: (globalThis.${PROBE} = true, "pwned") })\n---\nBody`;
+
+  it("refuses ---js and ---javascript front matter and runs nothing", () => {
+    for (const lang of ["js", "javascript", "JS", " js"]) {
+      delete (globalThis as Record<string, unknown>)[PROBE];
+      expect(() => parseFile(evil(lang), "markdown", "x.md"), lang).toThrow();
+      expect((globalThis as Record<string, unknown>)[PROBE], `${lang} executed`).toBeUndefined();
+    }
+  });
+
+  it("refuses it through the multi-file path too", () => {
+    delete (globalThis as Record<string, unknown>)[PROBE];
+    expect(() => parseMarkdownFiles([{ name: "x.md", content: evil("js") }])).toThrow();
+    expect((globalThis as Record<string, unknown>)[PROBE]).toBeUndefined();
+  });
+
+  it("CONTROL: YAML and JSON front matter still parse", () => {
+    expect(parseFile("---\ntitle: Y\n---\nB", "markdown").records[0]).toHaveProperty("title", "Y");
+    expect(parseFile('---json\n{"title":"J"}\n---\nB', "markdown").records[0]).toHaveProperty("title", "J");
+  });
+});
+
 describe("parseMarkdownFiles", () => {
   it("merges multiple markdown files", () => {
     const files = [

@@ -6,6 +6,7 @@ import {
   saveConversation,
   type StoredConversation,
 } from "@/lib/chat/conversation-store";
+import { isSafeFileId } from "@/lib/safe-file-id";
 import { getServerTSafe } from "@/i18n/server";
 
 export async function GET(request: NextRequest) {
@@ -26,6 +27,11 @@ export async function POST(request: NextRequest) {
   if (!session) return NextResponse.json({ error: t("errCms.shared.noAccess") }, { status: 403 });
 
   const body = (await request.json()) as Partial<StoredConversation>;
+
+  // Security W48 H1 — the id becomes a file name.
+  if (body.id !== undefined && !isSafeFileId(body.id)) {
+    return NextResponse.json({ error: t("errApi.common.invalidBody") }, { status: 400 });
+  }
 
   const conv: StoredConversation = {
     id: body.id ?? crypto.randomUUID(),

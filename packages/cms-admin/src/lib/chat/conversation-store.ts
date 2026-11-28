@@ -1,6 +1,7 @@
 import fs from "fs/promises";
 import path from "path";
 import { getActiveSitePaths } from "@/lib/site-paths";
+import { jsonPathIn } from "../safe-file-id";
 
 export interface ChatMessage {
   id: string;
@@ -30,7 +31,7 @@ async function getConversationsDir(userId: string): Promise<string> {
 }
 
 function conversationPath(dir: string, id: string): string {
-  return path.join(dir, `${id}.json`);
+  return jsonPathIn(dir, id);
 }
 
 export async function listConversations(userId: string): Promise<Omit<StoredConversation, "messages">[]> {

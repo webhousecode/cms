@@ -20,6 +20,7 @@ import path from "path";
 import { randomUUID } from "crypto";
 import { isSafeId } from "./active-site-cookie";
 import type { AgentConfig } from "./agents";
+import { jsonPathIn } from "./safe-file-id";
 
 /** Fields stripped from an agent config when saving as a template. */
 type TemplatePayload = Omit<
@@ -123,7 +124,7 @@ export async function listLocalTemplates(orgId: string): Promise<AgentTemplate[]
 export async function getLocalTemplate(orgId: string, id: string): Promise<AgentTemplate | null> {
   const dir = await getTemplatesDir(orgId);
   try {
-    const raw = await fs.readFile(path.join(dir, `${id}.json`), "utf-8");
+    const raw = await fs.readFile(jsonPathIn(dir, id), "utf-8");
     return JSON.parse(raw) as AgentTemplate;
   } catch {
     return null;
@@ -170,11 +171,11 @@ export async function updateLocalTemplate(
     source: "local",
   };
   const dir = await getTemplatesDir(orgId);
-  await fs.writeFile(path.join(dir, `${id}.json`), JSON.stringify(updated, null, 2));
+  await fs.writeFile(jsonPathIn(dir, id), JSON.stringify(updated, null, 2));
   return updated;
 }
 
 export async function deleteLocalTemplate(orgId: string, id: string): Promise<void> {
   const dir = await getTemplatesDir(orgId);
-  await fs.unlink(path.join(dir, `${id}.json`));
+  await fs.unlink(jsonPathIn(dir, id));
 }

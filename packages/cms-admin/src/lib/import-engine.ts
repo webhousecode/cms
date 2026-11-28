@@ -58,7 +58,7 @@ export function parseFile(
     case "json":
       return parseJson(content, t);
     case "markdown":
-      return parseMarkdown(content, fileName);
+      return parseMarkdown(content, fileName, t);
   }
 }
 
@@ -101,9 +101,33 @@ function parseJson(content: string, t: Translate): { records: Record<string, unk
   throw new Error(t("system.lib.importJsonShape"));
 }
 
-function parseMarkdown(content: string, fileName?: string): { records: Record<string, unknown>[]; fields: string[] } {
+/**
+ * Security W48 H2 — gray-matter 4 evaluates a `---js` front-matter block with
+ * eval() by default, which handed a site admin code execution on the server
+ * from a single uploaded .md file. Both spellings of the JavaScript engine
+ * refuse instead; YAML (the default) and JSON front matter are unaffected.
+ */
+function refuseJsFrontMatter(t: Translate) {
+  return {
+    parse: (): never => {
+      throw new Error(t("system.lib.importJsFrontMatter"));
+    },
+    stringify: (): never => {
+      throw new Error(t("system.lib.importJsFrontMatter"));
+    },
+  };
+}
+
+function parseMarkdown(
+  content: string,
+  fileName?: string,
+  t: Translate = getT("en"),
+): { records: Record<string, unknown>[]; fields: string[] } {
   // Each markdown file = one record. Frontmatter → fields, body → "content" field.
-  const { data: frontmatter, content: body } = matter(content);
+  const refuse = refuseJsFrontMatter(t);
+  const { data: frontmatter, content: body } = matter(content, {
+    engines: { js: refuse, javascript: refuse },
+  });
   const record: Record<string, unknown> = {
     ...frontmatter,
     content: body.trim(),
@@ -120,12 +144,13 @@ function parseMarkdown(content: string, fileName?: string): { records: Record<st
  */
 export function parseMarkdownFiles(
   files: Array<{ name: string; content: string }>,
+  t: Translate = getT("en"),
 ): { records: Record<string, unknown>[]; fields: string[] } {
   const allFields = new Set<string>();
   const records: Record<string, unknown>[] = [];
 
   for (const file of files) {
-    const { records: recs, fields } = parseMarkdown(file.content, file.name);
+    const { records: recs, fields } = parseMarkdown(file.content, file.name, t);
     records.push(...recs);
     for (const f of fields) allFields.add(f);
   }

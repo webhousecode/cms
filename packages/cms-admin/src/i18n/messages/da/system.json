@@ -102,6 +102,7 @@
     "fieldRequired": "{field} skal udfyldes",
     "resendKeyMissing": "Der er ikke sat en Resend API-nøgle op. Gå til Indstillinger → E-mail.",
     "importJsonShape": "JSON skal være en liste af objekter eller et objekt med en data-, items- eller documents-liste",
+    "importJsFrontMatter": "JavaScript i front matter (---js) understøttes ikke ved import. Brug YAML eller JSON.",
     "importInvalidDate": "Ugyldig dato: {value}",
     "importNotNumber": "Ikke et tal: {value}",
     "invitationExists": "Der findes allerede en aktiv invitation til denne e-mail",
