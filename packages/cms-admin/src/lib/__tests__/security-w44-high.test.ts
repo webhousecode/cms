@@ -19,6 +19,9 @@
  * owner, which carries no such claim).
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { readFileSync } from "node:fs";
+import { join, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
 
 let SESSION: Record<string, unknown> | null = null;
 
@@ -119,5 +122,32 @@ describe("W44 C — an inline-edit session cannot mint a full mobile login", () 
     const res = await quickPairGet(new (await import("next/server")).NextRequest("https://webhouse.app/api/mobile/quick-pair"));
     expect([302, 307]).toContain(res.status);
     expect(res.headers.get("location")).toContain("/api/mobile/open");
+  });
+});
+
+// The claim is worthless unless proxy.ts actually puts it on the JWT. proxy.ts
+// has no unit seam, so — like deploy-stale-guard.test.ts does for deploy.yml —
+// pin the source: drop the line and the hole reopens while every other test in
+// this file stays green.
+describe("W44 D — proxy.ts marks the JWT it mints for an access token", () => {
+  const proxySrc = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "../../proxy.ts"), "utf8");
+  const at = proxySrc.indexOf("scopes: tokenEntry.scopes");
+
+  it("finds the access-token JWT mint", () => {
+    expect(at, "proxy.ts no longer mints a JWT with scopes: tokenEntry.scopes").toBeGreaterThan(-1);
+  });
+
+  it("that mint carries viaToken: true, inside the same SignJWT payload", () => {
+    const start = proxySrc.lastIndexOf("new SignJWT({", at);
+    const end = proxySrc.indexOf("})", at);
+    expect(start).toBeGreaterThan(-1);
+    expect(proxySrc.slice(start, end)).toMatch(/viaToken:\s*true/);
+  });
+
+  it("the service/dev principals' JWTs (the owner's own tooling) do NOT carry it", () => {
+    // Every other SignJWT payload in proxy.ts must stay claim-free: marking those
+    // would lock the owner's own service token out of the registry.
+    const marks = proxySrc.match(/viaToken:\s*true/g) ?? [];
+    expect(marks).toHaveLength(1);
   });
 });
