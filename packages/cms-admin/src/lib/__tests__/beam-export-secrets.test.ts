@@ -15,6 +15,9 @@
  * valid, guessable MCP key.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { readFileSync } from "node:fs";
+import { join, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
 import { ROLE_PERMISSIONS, hasPermission } from "../permissions-shared";
 import { EXCLUDED_DATA_FILES, redactDataFile } from "../beam/redact";
 import { BEAM_REDACTED } from "../beam/types";
@@ -182,4 +185,25 @@ describe("POST /api/admin/beam/export is gated on beam.transfer", () => {
     await POST().catch(() => undefined); // the stub path does not exist; only the call matters
     expect(createBeamArchive).toHaveBeenCalledTimes(1);
   });
+});
+
+// Both transports must go through the shared rule. Nothing else would notice if
+// one of them stopped calling it (push is never exercised against production),
+// so pin the source — the same technique as deploy-stale-guard.test.ts.
+describe("export and push both use the shared redaction", () => {
+  const dir = join(dirname(fileURLToPath(import.meta.url)), "../beam");
+  for (const file of ["export.ts", "push.ts"]) {
+    const src = readFileSync(join(dir, file), "utf8");
+
+    it(`${file} calls redactDataFile and drops what it refuses`, () => {
+      expect(src).toMatch(/import \{ redactDataFile \} from "\.\/redact"/);
+      expect(src).toMatch(/redactDataFile\(entry,/);
+      expect(src).toMatch(/if \(!redacted\.include\) continue;/);
+    });
+
+    it(`${file} has no private copy of the old strip loop`, () => {
+      expect(src).not.toMatch(/function stripSecrets\(/);
+      expect(src).not.toMatch(/SECRET_FIELDS\[entry\]/);
+    });
+  }
 });
