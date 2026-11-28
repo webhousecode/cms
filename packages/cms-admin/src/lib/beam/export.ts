@@ -12,8 +12,8 @@ import archiver from "archiver";
 import { getActiveSitePaths, getActiveSiteEntry } from "../site-paths";
 import { getAdminCms, getAdminConfig } from "../cms";
 import type { BeamManifest, BeamExportResult } from "./types";
+import { redactDataFile } from "./redact";
 import {
-  SECRET_FIELDS,
   BEAM_REDACTED,
   EXCLUDED_DATA_DIRS,
   EXCLUDED_SOURCE_DIRS,
@@ -132,18 +132,12 @@ export async function createBeamArchive(): Promise<BeamExportResult> {
           });
         } else {
           const archivePath = `_data/${entry}`;
-          let content = readFileSync(full, "utf-8");
-
-          // Strip secrets from known config files
-          const fieldList = SECRET_FIELDS[entry];
-          if (fieldList) {
-            try {
-              const obj = JSON.parse(content);
-              const stripped = stripSecrets(obj, fieldList);
-              if (stripped.length > 0) secretsRequired.push(...stripped);
-              content = JSON.stringify(obj, null, 2);
-            } catch { /* not JSON, include as-is */ }
-          }
+          // Security W45 H1 — secret files are left out, secret fields redacted
+          // (one shared rule with push; see lib/beam/redact.ts).
+          const redacted = redactDataFile(entry, readFileSync(full, "utf-8"));
+          if (!redacted.include) continue;
+          const content = redacted.content;
+          secretsRequired.push(...redacted.secrets);
 
           checksums[archivePath] = sha256(content);
           archive.append(content, { name: archivePath });
@@ -291,27 +285,3 @@ function walkDir(dir: string, cb: (absPath: string, relPath: string) => void, pr
   }
 }
 
-/**
- * Strip secret values from an object, replacing with BEAM_REDACTED.
- * Returns list of secret field names that were found and stripped.
- */
-function stripSecrets(obj: Record<string, unknown>, fields: string[]): string[] {
-  const found: string[] = [];
-  for (const field of fields) {
-    if (field in obj && obj[field] && obj[field] !== "" && obj[field] !== BEAM_REDACTED) {
-      // For arrays of objects (e.g. mcp-keys.json has [{key: "..."}])
-      if (Array.isArray(obj[field])) {
-        for (const item of obj[field] as Record<string, unknown>[]) {
-          if (typeof item === "object" && item && field in item && item[field]) {
-            item[field] = BEAM_REDACTED;
-            found.push(field.toUpperCase());
-          }
-        }
-      } else {
-        obj[field] = BEAM_REDACTED;
-        found.push(field.toUpperCase());
-      }
-    }
-  }
-  return found;
-}

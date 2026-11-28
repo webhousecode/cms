@@ -15,9 +15,18 @@ const SECRET_NAME = /(api_?key|token|secret|password|username|accesskeyid)$/i;
 /** Security W43 H3 — webhook lists carry {url, secret}, and a Discord/Slack
  *  URL IS the credential; schedulerWebhookUrl the same. Any *Webhooks/*WebhookUrl. */
 const WEBHOOK_NAME = /(webhooks|webhookurl)$/i;
+/**
+ * Security W45 H1 — the ONE answer to "is this site-config key a secret?".
+ * The editor view (below) and the beam export both use it, so a key added next
+ * month is covered in both without anyone remembering a second list.
+ */
+export function isSecretConfigKey(key: string): boolean {
+  return SECRET_FIELDS.includes(key) || SECRET_NAME.test(key) || WEBHOOK_NAME.test(key);
+}
+
 export function stripSecretsForNonAdmin(result: Record<string, unknown>): void {
   for (const key of Object.keys(result)) {
-    if (SECRET_FIELDS.includes(key) || SECRET_NAME.test(key) || WEBHOOK_NAME.test(key)) delete result[key];
+    if (isSecretConfigKey(key)) delete result[key];
   }
   delete result.mcpServers;
   delete result.deployHookUrl;

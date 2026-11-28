@@ -2,21 +2,21 @@
  * POST /api/admin/beam/export — Create and download a .beam archive.
  *
  * Returns the .beam file as a binary download.
- * Auth: middleware-protected (admin routes).
+ * Auth: requires the `beam.transfer` permission (admin only).
  */
 import { NextResponse } from "next/server";
 import { createReadStream, rmSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { createBeamArchive } from "@/lib/beam/export";
-import { getSiteRole } from "@/lib/require-role";
+import { requirePermission } from "@/lib/permissions";
 import { getServerTSafe } from "@/i18n/server";
 
 export async function POST() {
   const t = await getServerTSafe();
-  const role = await getSiteRole();
-  if (role === "viewer") {
-    return NextResponse.json({ error: t("errAdmin.common.forbidden") }, { status: 403 });
-  }
+  // Security W45 H1 — this used to refuse only `viewer`, so an editor could
+  // download the site's data. `beam.transfer` is admin-only.
+  const denied = await requirePermission("beam.transfer");
+  if (denied) return denied;
 
   try {
     const { filePath, fileName, manifest } = await createBeamArchive();

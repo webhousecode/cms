@@ -11,8 +11,8 @@ import { createHash, randomUUID } from "node:crypto";
 import { getActiveSitePaths, getActiveSiteEntry } from "../site-paths";
 import { getAdminCms, getAdminConfig } from "../cms";
 import type { BeamManifest } from "./types";
+import { redactDataFile } from "./redact";
 import {
-  SECRET_FIELDS,
   BEAM_REDACTED,
   EXCLUDED_DATA_DIRS,
   EXCLUDED_SOURCE_DIRS,
@@ -154,17 +154,11 @@ export async function pushBeamToTarget(options: PushOptions): Promise<string> {
         });
       } else {
         const archivePath = `_data/${entry}`;
-        let content = readFileSync(full, "utf-8");
-
-        const fieldList = SECRET_FIELDS[entry];
-        if (fieldList) {
-          try {
-            const obj = JSON.parse(content);
-            const stripped = stripSecrets(obj, fieldList);
-            if (stripped.length > 0) secretsRequired.push(...stripped);
-            content = JSON.stringify(obj, null, 2);
-          } catch { /* not JSON */ }
-        }
+        // Security W45 H1 — same shared rule as export (lib/beam/redact.ts).
+        const redacted = redactDataFile(entry, readFileSync(full, "utf-8"));
+        if (!redacted.include) continue;
+        const content = redacted.content;
+        secretsRequired.push(...redacted.secrets);
 
         const checksum = sha256(content);
         checksums[archivePath] = checksum;
@@ -329,22 +323,3 @@ function walkDir(dir: string, cb: (absPath: string, relPath: string) => void, pr
   }
 }
 
-function stripSecrets(obj: Record<string, unknown>, fields: string[]): string[] {
-  const found: string[] = [];
-  for (const field of fields) {
-    if (field in obj && obj[field] && obj[field] !== "" && obj[field] !== BEAM_REDACTED) {
-      if (Array.isArray(obj[field])) {
-        for (const item of obj[field] as Record<string, unknown>[]) {
-          if (typeof item === "object" && item && field in item && item[field]) {
-            item[field] = BEAM_REDACTED;
-            found.push(field.toUpperCase());
-          }
-        }
-      } else {
-        obj[field] = BEAM_REDACTED;
-        found.push(field.toUpperCase());
-      }
-    }
-  }
-  return found;
-}
