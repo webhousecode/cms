@@ -30,11 +30,34 @@ Ejerens ord (chatten i cms-sessionen): «Jeg tror gerne vil have en stor fra CMS
 
 Konsekvens: den store pakke bliver IKKE et lag oven på den lette; de to er adskilte valg. Den lette skal forblive let — add-ons er valgfrie og kun med når en app beder om dem.
 
-## Åbne spørgsmål (hos components)
-1. Pakkenavn og -grænse for den store (components afgør).
-2. Plugin-API'et til `@broberg/editor` ejes af components; cms leverer stavekontrol-tilføjelsen (F213.6) når API'et findes.
-3. Embed-formater: cms' (`{{svg:slug|billedtekst}}`) og `@broberg/editor`s (`:::navn {attr}:::`) er forskellige markdown-former. Skal de kunne læse hinandens indhold, eller er det to adskilte formater? (Kun relevant hvis en app bruger begge.)
-4. Størrelse: hverken den store eller den lette har fået en målt størrelse endnu. «Let» er et krav, ikke en påstand; F213.6 og F213.2 måler den.
+## Components' svar 1/12-2026 (intercom #58708, plan-doc components F101.6)
+1. **Plugin-API i `@broberg/editor`:** `plugins:[...]` på `RichTextEditor`/`useEditor` (React + Preact, én implementering). En plugin tilføjer TipTap-udvidelser, værktøjslinje-knapper og et dekorationslag. Hver plugin ligger på sin egen delsti (`@broberg/editor/plugins/<navn>`), aldrig re-eksporteret fra kernen, med en bundle-test der beviser at kernen alene er uændret. **Klar at bygge imod den 8/12-2026 (components' estimat;** kommer lige efter F101.5, cardmems værktøjslinje).
+2. **Stavekontrol først:** udbyderen gives af APPEN (en async funktion, fx bag `@broberg/ai-sdk`; aldrig bundlet i editoren); uden udbyder bruges browserens `spellcheck`-attribut. cms bygger sin `proofread-plugin.ts`-logik som **F213.6** mod API'et; components gennemgår og udgiver den som `@broberg/editor/plugins/proofread`.
+3. **Den store:** navn **`@broberg/cms-editor`**, ejet af cms, bor i `webhousecode/cms` (samme præcedens som `@broberg/cms-inline-edit`). Grænse: bærer cms' blokke/medier/AI-værktøj, afhænger IKKE af `@broberg/editor`, og `@broberg/editor` afhænger aldrig af den: **to produkter, ikke lag.**
+4. **Størrelse (målt af components 1/12, esbuild 0.24, minificeret, react/preact eksterne):** `/preact` 471.201 B min / **148.283 B gzip**; `/react` 471.186 / 148.275 B gzip. Det er næsten udelukkende TipTap/ProseMirror. Tallet bliver et CI-budget (fejl ved >5 % vækst medmindre budgettet opdateres i samme commit).
+
+**Konsekvens at sige højt:** «Let» betyder ikke «bitte lille». Enhver TipTap-editor koster omkring 150 KB gzip, fordi motoren er TipTap/ProseMirror. Den lette er let i FORSTAND (ingen CMS-værktøj, valgfrie add-ons), og den store skal måles for at vide hvor meget oven i det den koster (F213.2).
+
+## Afgjorte spørgsmål (F213.1)
+- **Pakkenavn og -grænse:** `@broberg/cms-editor`, ejet af cms; to adskilte produkter (se ovenfor).
+- **Embed-formater:** cms' embeds (`{{svg:slug|billedtekst}}` m.fl.) og `@broberg/editor`s blokke (`:::navn {attr}:::`) er **to adskilte formater**; der laves ingen oversættelse mellem dem. Begrundelse: ejeren har valgt to produkter, og en app vælger én. Konsekvens: skifter en app fra den ene til den anden, vises den andens embed-syntaks som rå tekst. Almindelig markdown (overskrifter, fed, lister, links, billeder) er fælles og læses af begge.
+
+## Kortlægning af afhængigheder: hvad bliver en injiceret udbyder (F213.2)
+| I dag i `rich-text-editor.tsx` | Bliver |
+|---|---|
+| `@/lib/utils` (klassenavne-hjælper) | intern hjælper i pakken |
+| `@/lib/paste-sanitizer` (`sanitizeWordPasteHtml`) | flyttes ind i pakken (ren funktion; F150 skal lande først) |
+| `@/lib/i18n-context` (237 `t()`-kald) | injiceret `t` + engelsk standardkatalog i pakken |
+| `@/hooks/use-capabilities` | injiceret `capabilities` (hvilke værktøjer er tændt) |
+| `@/components/ui/tooltip` | pakkens egen eller en injiceret slot |
+| `@/components/media/ai-metadata-popover` | bliver i cms-admin; injiceres som slot |
+| `/api/upload`, `/api/media` (8 kald) | `mediaProvider` (upload, liste, mediebrowser) |
+| `/api/cms/snippets` (2) | `snippetProvider` |
+| `/api/cms/blocks` | `blockProvider` |
+| `/api/interactives` | `interactiveProvider` |
+| `/api/internal-links` | `linkProvider` (sideførslag til links) |
+| `/api/media/ai-meta`, `/api/media/ai-analyzed` | `aiMediaProvider` (valgfri) |
+| `/api/cms/ai/proofread` | `proofreadProvider` (valgfri) |
 
 ## Risiko
 - 4.651 linjer med 237 oversættelseskald og 9 API-afhængigheder: løftet skal ske uden at ændre adfærd i cms-admin (2.412 tests + Lens-flows er porten).
