@@ -59,6 +59,31 @@ function splitCssDeclarations(css: string): string[] {
   return parts;
 }
 
+/**
+ * Remove every `open … close` block. A plain `/open[\s\S]*?close/g` rescans to the
+ * end of the input for EVERY unterminated opener — quadratic on a hostile or
+ * truncated paste (140 KB of `<style>` took seconds). Here, once no closer
+ * exists after a position, none exists for any later opener either, so we stop:
+ * one pass, linear.
+ */
+function removeBlocks(html: string, open: RegExp, close: RegExp): string {
+  const openG = new RegExp(open.source, "gi");
+  const closeG = new RegExp(close.source, "gi");
+  let out = "";
+  let pos = 0;
+  for (;;) {
+    openG.lastIndex = pos;
+    const o = openG.exec(html);
+    if (!o) break;
+    closeG.lastIndex = o.index + o[0].length;
+    const c = closeG.exec(html);
+    if (!c) break; // no closer anywhere after this opener → leave the rest as is
+    out += html.slice(pos, o.index);
+    pos = c.index + c[0].length;
+  }
+  return out + html.slice(pos);
+}
+
 /** Remove `mso-*` declarations from a CSS string; return the cleaned remainder. */
 function stripMsoFromCss(css: string): string {
   return splitCssDeclarations(css)
@@ -84,7 +109,9 @@ function unwrapNoiseSpans(html: string): string {
   // flag a pass replaced a single span and the 100-pass guard below meant a long
   // Word paste (hundreds of spans) kept everything after the 100th. Passes now
   // follow NESTING depth, not the number of spans.
-  const innermost = /<span((?:\s[^>]*)?)>((?:(?!<span)[\s\S])*?)<\/span>/gi;
+  // `[^<>]*` (not `[^>]*`): a stray `<span ` with no `>` must stop at the next
+  // tag instead of scanning to the end of the input (F150.2, linear time).
+  const innermost = /<span((?:\s[^<>]*)?)>((?:(?!<span)[\s\S])*?)<\/span>/gi;
   let out = html;
   let prev = "";
   let guard = 0;
@@ -116,19 +143,19 @@ export function sanitizeWordPasteHtml(html: string): string {
   let out = html;
 
   // 1. Drop `<style>` and `<xml>` blocks Word injects wholesale.
-  out = out.replace(/<style\b[\s\S]*?<\/style>/gi, "");
-  out = out.replace(/<xml\b[\s\S]*?<\/xml>/gi, "");
+  out = removeBlocks(out, /<style\b/, /<\/style>/);
+  out = removeBlocks(out, /<xml\b/, /<\/xml>/);
 
   // 2. Drop all HTML comments (incl. Office conditional `<!--[if …]>…<![endif]-->`
   //    and StartFragment/EndFragment markers) + downlevel-revealed `<![if]>` forms.
-  out = out.replace(/<!--[\s\S]*?-->/g, "");
+  out = removeBlocks(out, /<!--/, /-->/);
   out = out.replace(/<!\[(?:end)?if[^\]]*\]>/gi, "");
 
   // 3. Drop XML-namespace tags (`<o:p>`, `<w:…>`, …) — open + close, keep content.
-  out = out.replace(/<\/?[a-z]+:[^>]*>/gi, "");
+  out = out.replace(/<\/?[a-z]+:[^<>]*>/gi, "");
 
   // 4. Unwrap `<font …>` tags — keep their content.
-  out = out.replace(/<\/?font\b[^>]*>/gi, "");
+  out = out.replace(/<\/?font\b[^<>]*>/gi, "");
 
   // 5. Drop Office-generated `class="Mso…"` attributes.
   out = out.replace(/\sclass=("|')Mso[^"']*\1/gi, "");

@@ -143,3 +143,37 @@ describe("sanitizeWordPasteHtml — F150 Word/Office paste cleanup", () => {
     });
   });
 });
+
+// F150.2 — malformed/hostile paste must not make the editor hang.
+describe("sanitizeWordPasteHtml — linear time on unterminated markup (F150.2)", () => {
+  const SIZE = 140_000;
+  const LIMIT_MS = 300; // measured before the fix: 1.8–4.5 s per case
+  const cases: Record<string, string> = {
+    "unterminated <span": "<span ".repeat(SIZE / 6),
+    "unterminated <font": "<font ".repeat(SIZE / 6),
+    "unterminated <style>": "<style>".repeat(SIZE / 7),
+    "unterminated <xml>": "<xml>".repeat(SIZE / 5),
+    "unterminated comment": "<!--".repeat(SIZE / 4),
+    "unterminated <o:p": "<o:p ".repeat(SIZE / 5),
+    "unterminated mso style attribute": ` style="mso-a:1`.repeat(SIZE / 14),
+  };
+
+  it.each(Object.entries(cases))("%s finishes within the time limit", (_name, html) => {
+    const t = performance.now();
+    sanitizeWordPasteHtml(html);
+    expect(performance.now() - t).toBeLessThan(LIMIT_MS);
+  });
+
+  it("still removes a properly closed <style> block that follows unterminated ones", () => {
+    expect(sanitizeWordPasteHtml("<p>a</p><style>x{}</style><p>b</p>")).toBe("<p>a</p><p>b</p>");
+  });
+
+  it("still removes a closed comment and a closed <xml> block", () => {
+    expect(sanitizeWordPasteHtml("<p>a<!-- c -->b<xml>q</xml>c</p>")).toBe("<p>abc</p>");
+  });
+
+  it("keeps working on valid markup that comes after a stray '<span ' with no '>'", () => {
+    const out = sanitizeWordPasteHtml("<span <p>x <span>y</span></p>");
+    expect(out).toContain("<p>x y</p>");
+  });
+});
