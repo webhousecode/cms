@@ -7,6 +7,7 @@ import { resolveApiKeyToSite } from "@/lib/mcp-config";
 import fs from "fs/promises";
 import path from "path";
 import { resolveJwtSecret } from "@/lib/dev-jwt-secret";
+import { revisionsFileFor, internalApiPath } from "@/lib/mcp-admin-paths";
 
 export const dynamic = "force-dynamic";
 
@@ -287,7 +288,7 @@ export async function GET(request: NextRequest) {
       // runAgent is complex (calls AI APIs) — use internal HTTP endpoint
       const baseUrl = process.env.NEXTAUTH_URL || `http://localhost:${process.env.PORT || 3010}`;
       const serviceToken = resolveJwtSecret();
-      const res = await fetch(`${baseUrl}/api/cms/agents/${agentId}/run`, {
+      const res = await fetch(`${baseUrl}${internalApiPath("cms", "agents", agentId, "run")}`, {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-cms-service-token": serviceToken },
         body: JSON.stringify({ prompt, collection }),
@@ -358,7 +359,7 @@ export async function GET(request: NextRequest) {
 
     // ── Revisions (direct file I/O) ──────────────────────────────
     async listRevisions(collection: string, slug: string) {
-      const revPath = path.join(projectDir, "_revisions", collection, `${slug}.json`);
+      const revPath = revisionsFileFor(projectDir, collection, slug); // throws on unsafe ids (F214)
       try {
         const raw = await fs.readFile(revPath, "utf-8");
         return JSON.parse(raw);
@@ -390,7 +391,7 @@ export async function GET(request: NextRequest) {
     async translateDocument(collection: string, slug: string, targetLocale: string, publish: boolean) {
       const baseUrl = process.env.NEXTAUTH_URL || `http://localhost:${process.env.PORT || 3010}`;
       const serviceToken = resolveJwtSecret();
-      const res = await fetch(`${baseUrl}/api/cms/${collection}/${slug}/translate`, {
+      const res = await fetch(`${baseUrl}${internalApiPath("cms", collection, slug, "translate")}`, {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-cms-service-token": serviceToken },
         body: JSON.stringify({ targetLocale, publish }),
