@@ -95,4 +95,51 @@ describe("sanitizeWordPasteHtml — F150 Word/Office paste cleanup", () => {
     const out = sanitizeWordPasteHtml('<span><span style="color:#f00">red</span></span>');
     expect(out).toBe('<span style="color:#f00">red</span>');
   });
+
+  // Found by the F150.1 review (1/12-2026): three ways a realistic Word paste
+  // still came out dirty or broken. Each case below was measured red first.
+  describe("realistic Word pastes", () => {
+    it("unwraps EVERY noise span, however many there are (the loop used to stop after 100 replacements)", () => {
+      const n = 300;
+      const html = Array.from({ length: n }, (_, i) => `<p><span>word${i}</span></p>`).join("");
+      const out = sanitizeWordPasteHtml(html);
+      expect(out.match(/<span/g)).toBeNull();
+      // nothing lost, order kept
+      for (const i of [0, 99, 100, 101, 250, n - 1]) expect(out).toContain(`<p>word${i}</p>`);
+    });
+
+    it("unwraps deeply nested noise spans too", () => {
+      const depth = 150;
+      const html = "<span>".repeat(depth) + "inner" + "</span>".repeat(depth);
+      expect(sanitizeWordPasteHtml(html)).toBe("inner");
+    });
+
+    it("keeps a semantic span while still unwrapping the noise around it", () => {
+      const html = `<span><span style="color:#f00">red</span></span><span>plain</span>`;
+      const out = sanitizeWordPasteHtml(html);
+      expect(out).toContain(`<span style="color:#f00">red</span>`);
+      expect(out).toContain("plain");
+      expect(out).not.toMatch(/<span>/);
+    });
+
+    it("keeps the ORIGINAL quote when it rewrites a style attribute (Word writes style='…font-family:\"Calibri\"…')", () => {
+      const html = `<p style='margin:0cm;font-family:"Calibri",sans-serif;mso-line-height-alt:12pt'>hej</p>`;
+      const out = sanitizeWordPasteHtml(html);
+      expect(out).not.toMatch(/mso-/);
+      // a well-formed attribute: it must survive a real HTML parse with the value intact
+      expect(out).toBe(`<p style='margin:0cm; font-family:"Calibri",sans-serif'>hej</p>`);
+    });
+
+    it("does not split a declaration on a semicolon inside url(...)", () => {
+      const html = `<p style="background:url(data:image/png;base64,AAAA);mso-x:1">hej</p>`;
+      const out = sanitizeWordPasteHtml(html);
+      expect(out).toContain("url(data:image/png;base64,AAAA)");
+      expect(out).not.toMatch(/mso-/);
+    });
+
+    it("leaves a style attribute BYTE-FOR-BYTE alone when it has no mso- declaration", () => {
+      const html = `<p style="color:red;text-align:center">a</p><span>x</span>`;
+      expect(sanitizeWordPasteHtml(html)).toContain(`<p style="color:red;text-align:center">`);
+    });
+  });
 });

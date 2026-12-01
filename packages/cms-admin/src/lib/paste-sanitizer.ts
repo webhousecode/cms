@@ -25,10 +25,43 @@
  *    or a real `class`/`id`/`data-*` attribute
  */
 
+/**
+ * Split a CSS declaration list on the `;` that END a declaration, not on one
+ * inside `url(data:image/png;base64,…)` or inside a quoted value. A plain
+ * `.split(";")` cut a data URI in two and re-joined it with a space.
+ */
+function splitCssDeclarations(css: string): string[] {
+  const parts: string[] = [];
+  let cur = "";
+  let depth = 0;
+  let quote = "";
+  for (const ch of css) {
+    if (quote) {
+      cur += ch;
+      if (ch === quote) quote = "";
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
+      quote = ch;
+      cur += ch;
+      continue;
+    }
+    if (ch === "(") depth++;
+    else if (ch === ")") depth = Math.max(0, depth - 1);
+    if (ch === ";" && depth === 0) {
+      parts.push(cur);
+      cur = "";
+      continue;
+    }
+    cur += ch;
+  }
+  parts.push(cur);
+  return parts;
+}
+
 /** Remove `mso-*` declarations from a CSS string; return the cleaned remainder. */
 function stripMsoFromCss(css: string): string {
-  return css
-    .split(";")
+  return splitCssDeclarations(css)
     .map((d) => d.trim())
     .filter((d) => d.length > 0)
     .filter((d) => !/^mso-/i.test(d.split(":")[0].trim()))
@@ -47,11 +80,15 @@ function spanIsSemantic(attrs: string): boolean {
 /** Unwrap noise-only `<span>` wrappers from innermost out, keeping semantic ones. */
 function unwrapNoiseSpans(html: string): string {
   // Match an innermost span (its content holds no further `<span` opening).
-  const innermost = /<span((?:\s[^>]*)?)>((?:(?!<span)[\s\S])*?)<\/span>/i;
+  // GLOBAL: one pass unwraps every innermost span in the document. Without the
+  // flag a pass replaced a single span and the 100-pass guard below meant a long
+  // Word paste (hundreds of spans) kept everything after the 100th. Passes now
+  // follow NESTING depth, not the number of spans.
+  const innermost = /<span((?:\s[^>]*)?)>((?:(?!<span)[\s\S])*?)<\/span>/gi;
   let out = html;
   let prev = "";
   let guard = 0;
-  while (out !== prev && guard < 100) {
+  while (out !== prev && guard < 1000) {
     prev = out;
     out = out.replace(innermost, (_m, attrs: string, inner: string) =>
       spanIsSemantic(attrs)
@@ -97,9 +134,14 @@ export function sanitizeWordPasteHtml(html: string): string {
   out = out.replace(/\sclass=("|')Mso[^"']*\1/gi, "");
 
   // 6. Strip `mso-*` declarations from style attributes; drop the attr if empty.
-  out = out.replace(/\sstyle=("|')([\s\S]*?)\1/gi, (_m, _q, css: string) => {
+  //    Only attributes that actually carry an `mso-` declaration are rewritten
+  //    (anything else stays byte-for-byte), and the rewrite keeps the ORIGINAL
+  //    quote: Word writes `style='font-family:"Calibri"'`, and wrapping that in
+  //    double quotes produced a broken attribute.
+  out = out.replace(/\sstyle=("|')([\s\S]*?)\1/gi, (match, q: string, css: string) => {
+    if (!/mso-/i.test(css)) return match;
     const cleaned = stripMsoFromCss(css);
-    return cleaned ? ` style="${cleaned}"` : ""; // i18n-ignore: HTML attribute
+    return cleaned ? ` style=${q}${cleaned}${q}` : ""; // i18n-ignore: HTML attribute
   });
 
   // 7. Unwrap noise-only spans (after step 6 mso-only spans are attribute-less).
