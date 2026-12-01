@@ -20,7 +20,7 @@ Udgiv cms' editor så en anden app kan bruge den, i React og Preact, med cms-adm
 
 ## Åbne spørgsmål (F213.1 afgør dem)
 1. Samme pakke eller en konkurrerende? Reuse-first (D-ad16af) peger på at cms' funktioner bliver et lag oven på `@broberg/editor`s kerne (egne noder + udbydere), så der ikke opstår to TipTap-kerner. Ejeren har dog bedt om at kunne VÆLGE mellem editorer. Components afgør pakkenavn og -grænse; ejeren afgør om det er to valg eller ét lag.
-2. Tolv-nodes-kompatibilitet: cms' embeds (`{{svg:slug|billedtekst}}` m.fl.) og `@broberg/editor`s blokke (`:::navn {attr}:::`) er forskellige markdown-former. Skal én gælde?
+2. Embed-kompatibilitet: cms' embeds (`{{svg:slug|billedtekst}}` m.fl.) og `@broberg/editor`s blokke (`:::navn {attr}:::`) er forskellige markdown-former. Skal én gælde?
 
 ## Risiko
 - 4.651 linjer med 237 oversættelseskald og 9 API-afhængigheder: løftet skal ske uden at ændre adfærd i cms-admin (2.412 tests + Lens-flows er porten).
