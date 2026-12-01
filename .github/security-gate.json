@@ -1,8 +1,5 @@
 {
-  "skipImporters": [
+  "exclude": [
     { "path": "examples", "reason": "Demo apps and consumer boilerplates that nobody installs from this repo; they follow the published @webhouse/cms and are refreshed on each release (F215.1)." }
-  ],
-  "sastExclude": [
-    { "path": "examples", "reason": "Demo Dockerfiles for sample consumers; no production image is built from them (F215.1)." }
   ]
 }
