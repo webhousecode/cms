@@ -80,6 +80,11 @@ jobs:
       - name: CMS admin tests
         run: cd packages/cms-admin && npx vitest run
 
+      # F213.2 AC5 — cms-editor's tests include the size budget (fails on >5 % growth), the
+      # no-admin-coupling scan, the 7 TipTap traps and the round-trip over examples/**.
+      - name: CMS editor tests (incl. size budget)
+        run: cd packages/cms-editor && npx vitest run
+
   e2e-tests:
     name: E2E tests
     runs-on: ubuntu-latest
