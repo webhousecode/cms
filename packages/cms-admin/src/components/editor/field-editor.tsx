@@ -20,6 +20,7 @@ import { useState, useEffect, useRef } from "react";
 import { CustomSelect } from "@/components/ui/custom-select";
 import { noteCollections, readPath, resolveNote } from "@/lib/option-notes";
 import { useT } from "@/lib/i18n-context";
+import { parseNumberInput } from "@/lib/number-fields";
 
 interface Props {
   field: FieldConfig;
@@ -473,6 +474,23 @@ export function FieldEditor({ field, value, onChange, locked, blocksConfig, docu
         />
       );
     }
+
+    case "number":
+      // A number field stores a NUMBER. It used to fall through to the text input below and
+      // saved "900" as text (sanneandersen, 2/12-2026). Cleared → undefined, so the key is
+      // dropped rather than stored as "".
+      return (
+        <Input
+          data-testid={testId}
+          type="number"
+          inputMode="decimal"
+          step="any"
+          value={strVal}
+          onChange={(e) => onChange(parseNumberInput(e.target.value))}
+          disabled={locked}
+          style={{ width: "10rem" }}
+        />
+      );
 
     case "textarea":
       return (

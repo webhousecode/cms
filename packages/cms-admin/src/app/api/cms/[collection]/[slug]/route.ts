@@ -1,5 +1,6 @@
 import { getAdminCms, getAdminConfig } from "@/lib/cms";
 import { checkDocumentSchema, type SchemaCheckField } from "@/lib/document-schema";
+import { coerceNumberFields } from "@/lib/number-fields";
 import { saveRevision } from "@/lib/revisions";
 import { removeQueueItemsBySlug } from "@/lib/curation";
 import { dispatchRevalidation } from "@/lib/revalidation";
@@ -289,13 +290,17 @@ export async function PATCH(req: NextRequest, { params }: Ctx) {
     // storage adapter merges ({...existing.data, ...input.data}), so this is
     // what will actually be stored.
     const colDef = (await getAdminConfig()).collections.find((c) => c.name === collection);
-    const mergedForCheck = { ...(doc.data ?? {}), ...(body.data ?? {}) } as Record<string, unknown>;
+    // A number field holds a number: a clean numeric string becomes one before it is checked and stored.
+    const coercedBodyData = body.data
+      ? coerceNumberFields((colDef?.fields ?? []) as SchemaCheckField[], body.data as Record<string, unknown>)
+      : undefined;
+    const mergedForCheck = { ...(doc.data ?? {}), ...(coercedBodyData ?? {}) } as Record<string, unknown>;
     // F177 — the select half is judged on what THIS write carries, not on the
     // merge: a bad value stored earlier must not block an unrelated edit today.
     const schemaCheck = checkDocumentSchema(
       ((colDef?.fields ?? []) as SchemaCheckField[]),
       mergedForCheck,
-      (body.data ?? {}) as Record<string, unknown>,
+      (coercedBodyData ?? {}) as Record<string, unknown>,
       nextStatus,
       t,
     );
@@ -308,7 +313,7 @@ export async function PATCH(req: NextRequest, { params }: Ctx) {
 
     // Track who made this edit
     const editedData = {
-      ...(body.data ?? doc.data),
+      ...(coercedBodyData ?? doc.data),
       _lastEditedBy: { userId: session.userId, name: session.name, email: session.email, at: new Date().toISOString() },
     };
 

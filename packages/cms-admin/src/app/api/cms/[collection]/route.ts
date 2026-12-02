@@ -1,5 +1,6 @@
 import { getAdminCms, getAdminConfig } from "@/lib/cms";
 import { checkDocumentSchema, type SchemaCheckField } from "@/lib/document-schema";
+import { coerceNumberFields } from "@/lib/number-fields";
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { getSiteRole } from "@/lib/require-role";
@@ -95,10 +96,12 @@ export async function POST(req: NextRequest, { params }: Ctx) {
     // uses, so there is one rule and no second copy to drift.
     // F177 added the second half: a select value must be one the field
     // declares. On a create the written data IS the whole document.
+    // A number field holds a number: a clean numeric string becomes one before it is checked and stored.
+    const writeData = coerceNumberFields((colConfig.fields ?? []) as SchemaCheckField[], (body.data ?? {}) as Record<string, unknown>);
     const schemaCheck = checkDocumentSchema(
       (colConfig.fields ?? []) as SchemaCheckField[],
-      body.data ?? {},
-      body.data ?? {},
+      writeData,
+      writeData,
       status,
       t,
     );
@@ -112,7 +115,7 @@ export async function POST(req: NextRequest, { params }: Ctx) {
     const locale = body.locale ?? config.defaultLocale;
     const doc = await cms.content.create(collection, {
       slug: body.slug,
-      data: body.data ?? {},
+      data: writeData,
       status,
       ...(locale ? { locale } : {}),
     });
