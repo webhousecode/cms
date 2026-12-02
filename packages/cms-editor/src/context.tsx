@@ -35,3 +35,9 @@ export function useCapability(name: string): boolean {
 export function useNotify(): Notifier {
   return useContext(EditorContext).notify ?? defaultNotify;
 }
+
+/** Same as `useCapability`, as a function — for several checks in one component. */
+export function useCanUse(): (name: string) => boolean {
+  const caps = useContext(EditorContext).capabilities;
+  return (name: string) => caps === undefined || caps.has(name);
+}

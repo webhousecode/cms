@@ -26,8 +26,8 @@ export interface MediaProvider {
 
 /** AI alt text / description per image — optional (`/api/media/ai-meta`, `/api/media/ai-analyzed`). */
 export interface AiMediaProvider {
-  /** All AI metadata, keyed by file url, for searching the media browser. */
-  analyzed(): Promise<Record<string, unknown>>;
+  /** All AI metadata, keyed by file url, for searching the media browser (`meta` of `GET /api/media/ai-analyzed?meta=1`). */
+  analyzed(): Promise<Record<string, unknown> | null>;
   /** Alt text per locale (`alts`) plus a legacy single `alt`, for one image. */
   meta(imageUrl: string): Promise<{ alt?: string; alts?: Record<string, string> } | null>;
 }
@@ -36,7 +36,8 @@ export interface AiMediaProvider {
 export interface InternalLink {
   title: string;
   url: string;
-  collection?: string;
+  collectionLabel: string;
+  status: string;
 }
 
 export interface LinkProvider {
@@ -46,7 +47,8 @@ export interface LinkProvider {
 export interface Snippet {
   slug: string;
   title: string;
-  [key: string]: unknown;
+  lang: string;
+  code: string;
 }
 
 export interface SnippetProvider {
@@ -71,18 +73,26 @@ export interface InteractiveSummary {
 
 export interface InteractiveProvider {
   list(): Promise<InteractiveSummary[]>;
+  /** URL of the interactive's preview page, shown in an iframe in the editor (cms-admin: `/api/interactives/<id>/preview`). No URL, no preview. */
+  previewUrl?(id: string): string;
 }
 
 export interface ProofreadCorrection {
-  [key: string]: unknown;
+  original: string;
+  suggestion: string;
+  reason: string;
+  type: "spelling" | "grammar" | "style";
+  /** Offsets into the plain text that was sent. */
+  offset: number;
+  length: number;
 }
 
-/** Proofreading of a plain-text run; optional (`POST /api/cms/ai/proofread`). */
+/** Proofreading of a plain-text run; optional (`POST /api/cms/ai/proofread`). Reject with an Error whose message is shown to the user. */
 export interface ProofreadProvider {
   proofread(text: string): Promise<{ corrections: ProofreadCorrection[]; language?: string }>;
 }
 
-/** Rewrite the selected text; optional (`POST /api/cms/ai/rewrite`). */
+/** Rewrite the selected text; optional (`POST /api/cms/ai/rewrite`). Reject with an Error whose message is shown to the user. */
 export interface RewriteProvider {
   rewrite(text: string, instruction: string): Promise<{ result: string }>;
 }
@@ -99,8 +109,19 @@ export interface Notifier {
   error(message: string): void;
 }
 
+export interface ImageAiMetadataSlotProps {
+  imageUrl: string;
+  currentAlt?: string;
+  docLocale?: string;
+  onApplyAlt(alt: string): void;
+}
+
 export interface EditorProviders {
   notify?: Notifier;
+  /** The document's locale, read when an action needs it (cms-admin: the form's `data-doc-locale`). */
+  getDocLocale?: () => string | undefined;
+  /** Optional UI slot next to a selected image (cms-admin: the AI alt-text popover). */
+  renderImageAiMetadata?: (props: ImageAiMetadataSlotProps) => import("react").ReactNode;
   media?: MediaProvider;
   aiMedia?: AiMediaProvider;
   links?: LinkProvider;
@@ -113,7 +134,7 @@ export interface EditorProviders {
   t?: TranslateFn;
 }
 
-export type ProviderName = Exclude<keyof EditorProviders, "capabilities" | "t" | "notify">;
+export type ProviderName = Exclude<keyof EditorProviders, "capabilities" | "t" | "notify" | "getDocLocale" | "renderImageAiMetadata">;
 
 /** Thrown (never silently swallowed) when a tool needs a provider the host did not give. */
 export class ProviderMissingError extends Error {

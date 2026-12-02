@@ -31,3 +31,15 @@ export function topLevelTypes(markdown: string, extensions: AnyExtension[]): str
     editor.destroy();
   }
 }
+
+import { createEditorExtensions } from "../extensions";
+
+/** Load + save with the editor's REAL extension list (same as cms-admin's rich-text-editor.tsx). */
+export function roundTripFull(markdown: string): string {
+  const editor = new Editor({ extensions: createEditorExtensions({ placeholder: "" }), content: markdown });
+  try {
+    return (editor.storage as unknown as { markdown: { getMarkdown(): string } }).markdown.getMarkdown();
+  } finally {
+    editor.destroy();
+  }
+}

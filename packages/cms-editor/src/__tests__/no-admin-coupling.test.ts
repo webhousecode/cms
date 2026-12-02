@@ -8,10 +8,13 @@ import path from "path";
 export function couplingViolations(source: string): string[] {
   const bad: string[] = [];
   source.split("\n").forEach((line, i) => {
-    const code = line.replace(/\/\/.*$/, ""); // a comment may mention `@/` or `/api/`
+    if (/^\s*(\*|\/\*)/.test(line)) return; // JSDoc / block comment lines may mention `/api/` to explain a provider
+    const code = line.replace(/\/\/.*$/, ""); // a line comment may too
     if (/(?:from|import)\s*\(?\s*["'`]@\//.test(code)) bad.push(`${i + 1}: @/ import`);
     if (/\bfetch\s*\(\s*(?:["'`]|new URL\(\s*["'`])\/api\//.test(code)) bad.push(`${i + 1}: fetch against /api/`);
     if (/\bfetch\s*\(\s*\n?\s*["'`]\/api\//.test(code)) bad.push(`${i + 1}: fetch against /api/`);
+    // an iframe/img/link attribute is a coupling too, not only fetch (the interactive preview was one)
+    if (/["'`]\/api\//.test(code)) bad.push(`${i + 1}: /api/ path in code`);
   });
   return bad;
 }
@@ -47,11 +50,13 @@ describe("the package source knows no cms-admin (F213.2)", () => {
       [`const r = await fetch("/api/upload", { method: "POST" });`, "fetch against /api/"],
       ["const r = await fetch(`/api/internal-links?q=${q}`);", "fetch against /api/"],
       [`fetch('/api/media')`, "fetch against /api/"],
+      ["<iframe src={`/api/interactives/${id}/preview`} />", "/api/ path in code"],
     ])("flags %s", (line, what) => {
       expect(couplingViolations(line).join(" ")).toContain(what);
     });
 
     it("does not flag a comment or an external URL", () => {
+      expect(couplingViolations(" * `GET /api/media` — the host maps this")).toEqual([]);
       expect(couplingViolations(`// was fetch("/api/upload") and from "@/lib/utils"`)).toEqual([]);
       expect(couplingViolations(`await fetch("https://nominatim.openstreetmap.org/search")`)).toEqual([]);
     });

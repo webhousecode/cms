@@ -1,13 +1,14 @@
 import { Node as TipTapNode } from "@tiptap/core";
 import { NodeViewWrapper, ReactNodeViewRenderer, type NodeViewProps } from "@tiptap/react";
 import { useRef } from "react";
-import { useT } from "../context";
+import { useEditorProviders, useT } from "../context";
 import { DragHandle, useConfirmDelete } from "../ui/shared";
 
 /* ─── Interactive embed node + NodeView ─────────────────────── */
 function InteractiveNodeView({ node, deleteNode, updateAttributes, selected }: NodeViewProps) {
   const t = useT();
   const { interactiveId, title, align, width } = node.attrs as { interactiveId: string; title: string; align: string; width: string };
+  const previewSrc = useEditorProviders().interactives?.previewUrl?.(interactiveId);
   const del = useConfirmDelete(deleteNode);
   const containerRef = useRef<HTMLDivElement>(null);
   const startX = useRef(0);
@@ -81,11 +82,17 @@ function InteractiveNodeView({ node, deleteNode, updateAttributes, selected }: N
         transition: "border-color 150ms",
       }}>
         <div style={{ borderRadius: "6px 6px 0 0", overflow: "hidden", height: node.attrs.height || "300px" }}>
-          <iframe
-            src={`/api/interactives/${interactiveId}/preview`}
-            style={{ width: "100%", height: "100%", border: "none" }}
-            title={title || t("editor.richText.interactive.preview")}
-          />
+          {previewSrc ? (
+            <iframe
+              src={previewSrc}
+              style={{ width: "100%", height: "100%", border: "none" }}
+              title={title || t("editor.richText.interactive.preview")}
+            />
+          ) : (
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "center", height: "100%", fontSize: "0.75rem", color: "var(--muted-foreground)" }}>
+              {title || t("editor.richText.interactive.preview")}
+            </div>
+          )}
         </div>
         {/* Footer bar — title + inline delete */}
         <div style={{ display: "flex", alignItems: "center", gap: "4px", padding: "0.2rem 0.375rem", borderTop: "1px solid var(--border)", backgroundColor: "var(--muted)", borderRadius: "0 0 6px 6px" }}>
