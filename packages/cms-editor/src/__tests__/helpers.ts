@@ -1,0 +1,20 @@
+import { Editor, type AnyExtension } from "@tiptap/core";
+import StarterKit from "@tiptap/starter-kit";
+import { Markdown } from "tiptap-markdown";
+
+/**
+ * Load `markdown` into a headless editor with the cms settings (`html: true`, same as
+ * cms-admin's rich-text-editor.tsx) plus the node under test, and write it straight back.
+ * Needs a DOM: the test file declares `@vitest-environment happy-dom`.
+ */
+export function roundTrip(markdown: string, extensions: AnyExtension[]): string {
+  const editor = new Editor({
+    extensions: [StarterKit, Markdown.configure({ html: true, transformPastedText: true }), ...extensions],
+    content: markdown,
+  });
+  try {
+    return (editor.storage as unknown as { markdown: { getMarkdown(): string } }).markdown.getMarkdown();
+  } finally {
+    editor.destroy();
+  }
+}

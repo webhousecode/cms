@@ -2015,9 +2015,18 @@ const Callout = TipTapNode.create({
               const match = text.match(/^\[!(INFO|WARNING|TIP)\]\s*/i);
               if (!match) return;
               const variant = match[1].toLowerCase();
-              // Remove the marker text from the first paragraph
-              firstP.textContent = text.slice(match[0].length);
-              if (!firstP.textContent.trim()) {
+              // Remove the marker text from the first paragraph. Cut it out of the FIRST TEXT NODE
+              // only: assigning `firstP.textContent` wiped every inline element in the paragraph, so
+              // **bold**, *italic*, `code` and links in a callout's first paragraph were lost on load
+              // (F213.2 round-trip test, 2 Dec 2026).
+              const lead = firstP.firstChild;
+              if (lead && lead.nodeType === 3 && (lead.textContent ?? "").startsWith(match[0])) {
+                lead.textContent = (lead.textContent ?? "").slice(match[0].length);
+                if (!lead.textContent) lead.remove();
+              } else {
+                firstP.textContent = text.slice(match[0].length);
+              }
+              if (!firstP.textContent?.trim() && !firstP.querySelector("*")) {
                 // If marker was the only content in this p, remove it
                 firstP.remove();
               }
