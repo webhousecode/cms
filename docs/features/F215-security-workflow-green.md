@@ -12,7 +12,7 @@ Målt 1/12-2026 på commit 3d8ff232 (kørsel 46741363389). `security` er rød p�
 | Gruppe | Afgørelse |
 |---|---|
 | tar, cross-spawn, websocket-driver, happy-dom/ws, zod under shadcn (rod-lockfilen, `packages/*`) | RETTET via `overrides` og happy-dom 21 (3d8ff232, cfd78431). `pnpm audit`: 0 kritiske. |
-| zod 3.25.76 via `@broberg/lens-engine` (pinner ^3.24) | ACK til 2027-05-01. Ingen zod 3-rettelse findes; lens-agenten er bedt om at flytte til zod 4 (intercom 58926). |
+| zod 3.25.76 via `@broberg/lens-engine` | RETTET 2/12-2026: lens-engine 0.15.0 (zod 4) tvunget via override (58bdea21); ack fjernet; `security / deps` grøn uden den (kørsel 46775050411). |
 | Capacitor SwiftPM 8.3.0 (`packages/cms-mobile`) | ACK til 2027-05-01. Kræver `cap sync` og iOS-build på en Mac; appen er ikke udgivet. |
 | Alt i `examples/**` (next, astro, sharp, sveltekit, drizzle, hono, nanoid, django/go/ruby-lockfiles uden parser) | `exclude examples` i `.github/security-gate.json`. `npm audit fix` er kørt på de fire npm-lockfiles (55 → 16 fund inden undtagelsen). Resten følger den udgivne `@webhouse/cms` (0.4.27 trækker stadig drizzle ^0.38; kilden i `packages/cms` er ^0.45.4 og rettes ved næste udgivelse). |
 
