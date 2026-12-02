@@ -1,3 +1,5 @@
+import { defaultT } from "./i18n/translate";
+
 /**
  * F213.2 — everything the editor used to reach into cms-admin for.
  *
@@ -91,7 +93,14 @@ export type EditorCapabilities = ReadonlySet<string>;
 /** Translate a key, with `{name}`-style params. Default: the package's English catalog. */
 export type TranslateFn = (key: string, params?: Record<string, string | number>) => string;
 
+/** Where the editor's toasts go (replaces cms-admin's `sonner`). Default: errors to console, successes dropped. */
+export interface Notifier {
+  success(message: string): void;
+  error(message: string): void;
+}
+
 export interface EditorProviders {
+  notify?: Notifier;
   media?: MediaProvider;
   aiMedia?: AiMediaProvider;
   links?: LinkProvider;
@@ -104,7 +113,7 @@ export interface EditorProviders {
   t?: TranslateFn;
 }
 
-export type ProviderName = Exclude<keyof EditorProviders, "capabilities" | "t">;
+export type ProviderName = Exclude<keyof EditorProviders, "capabilities" | "t" | "notify">;
 
 /** Thrown (never silently swallowed) when a tool needs a provider the host did not give. */
 export class ProviderMissingError extends Error {
@@ -117,13 +126,10 @@ export class ProviderMissingError extends Error {
 }
 
 const MISSING_KEY = "editor.provider.missing";
-const MISSING_EN = "This feature needs the “{provider}” provider, which this editor was started without.";
 
 /** Build the clear, translated error for a missing provider (translation key `editor.provider.missing`). */
 export function providerMissing(provider: ProviderName, t?: TranslateFn): ProviderMissingError {
-  const message = t
-    ? t(MISSING_KEY, { provider })
-    : MISSING_EN.replace("{provider}", provider);
+  const message = (t ?? defaultT)(MISSING_KEY, { provider });
   return new ProviderMissingError(provider, message);
 }
 

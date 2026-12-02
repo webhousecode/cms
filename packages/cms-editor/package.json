@@ -2,7 +2,7 @@
   "name": "@broberg/cms-editor",
   "version": "0.0.0",
   "private": true,
-  "description": "The @webhouse/cms rich-text editor as a package — TipTap 3, markdown in/out, every cms-admin dependency injected as a provider (F213)",
+  "description": "The @webhouse/cms rich-text editor as a package \u2014 TipTap 3, markdown in/out, every cms-admin dependency injected as a provider (F213)",
   "type": "module",
   "license": "MIT",
   "main": "./dist/index.cjs",
@@ -35,8 +35,24 @@
   },
   "devDependencies": {
     "@types/node": "^22.20.5",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0",
     "tsup": "^8.5.1",
     "typescript": "^5.9.3",
     "vitest": "^4.1.11"
+  },
+  "dependencies": {
+    "@base-ui/react": "^1.9.0",
+    "@tiptap/core": "^3.32.0",
+    "clsx": "^2.1.1",
+    "prosemirror-state": "^1.4.4",
+    "prosemirror-view": "^1.42.6",
+    "tailwind-merge": "^3.7.0"
+  },
+  "peerDependencies": {
+    "react": ">=18",
+    "react-dom": ">=18"
   }
 }
