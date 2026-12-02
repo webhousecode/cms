@@ -20,7 +20,7 @@ export interface MediaItem {
 
 /** Upload one file, resolve to its public URL (`POST /api/upload`). */
 export interface MediaProvider {
-  upload(file: File): Promise<{ url: string }>;
+  upload(file: File, options?: { folder?: string }): Promise<{ url: string }>;
   list(): Promise<MediaItem[]>;
 }
 

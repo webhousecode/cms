@@ -18,3 +18,16 @@ export function roundTrip(markdown: string, extensions: AnyExtension[]): string 
     editor.destroy();
   }
 }
+
+/** Top-level node type names after loading `markdown` — proves the node really parsed (a plain paragraph would also round-trip). */
+export function topLevelTypes(markdown: string, extensions: AnyExtension[]): string[] {
+  const editor = new Editor({
+    extensions: [StarterKit, Markdown.configure({ html: true, transformPastedText: true }), ...extensions],
+    content: markdown,
+  });
+  try {
+    return editor.getJSON().content?.map((n) => n.type ?? "") ?? [];
+  } finally {
+    editor.destroy();
+  }
+}

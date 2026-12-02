@@ -85,3 +85,7 @@ export function DragHandle() {
     </div>
   );
 }
+
+export function CtxSep() {
+  return <div style={{ width: "1px", height: "1rem", backgroundColor: "var(--border)", margin: "0 0.25rem", flexShrink: 0 }} />;
+}
