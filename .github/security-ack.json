@@ -1,11 +1,6 @@
 {
   "acks": [
     {
-      "id": "GHSA-mrhx-c7xc-m3w5",
-      "reason": "zod 3.25.76 comes only through @broberg/lens-engine (pins ^3.24), used by the cms coverage CLI on a developer machine with our own input; no zod 3 fix exists, upgrade must come from lens-engine. Asked of the lens agent.",
-      "expires": "2027-05-01"
-    },
-    {
       "id": "GHSA-rvm3-566m-v7fv",
       "reason": "Capacitor 8.3.0 in the iOS shell; the app loads only our own server and is not released to the App Store yet (see BLOCKER in CLAUDE.md). Bump needs cap sync + an iOS build on a Mac, cannot be proven on Linux. Tracked in F215.",
       "expires": "2027-05-01"

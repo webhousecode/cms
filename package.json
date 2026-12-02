@@ -62,6 +62,7 @@
       "websocket-driver": ">=0.8.0",
       "cross-spawn": "^7.1.2",
       "tar": ">=7.5.19",
+      "@broberg/lens-engine": ">=0.15.0",
       "shadcn>zod": "^4.6.6",
       "@shadcn/registry>zod": "^4.6.6",
       "happy-dom": ">=21.0.4",
