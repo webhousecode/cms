@@ -1,5 +1,16 @@
 # F213 — cms' richtext-editor som @broberg-pakke
 
+## ÆNDRET 2/12-2026 — ÉT LAG (ejerens eget svar)
+Christian på Decision Board 2/12 (svar på cms' spørgsmål 01a2363e): «Skift til ét lag: cms' funktioner som plugins på @broberg/editor». Det **erstatter** valget 1/12 om to editorer (D-84a8cd; ny beslutning foreslået, venter hans bekræftelse). To peers (fdaa, components) relæede først hans ord; cms spurgte ham selv, og hans eget svar er det der gælder.
+
+**Konsekvens:**
+- `@broberg/editor` (components F101) er den ENE motor. cms' funktioner — tabeller, mediebrowser, embeds, AI, korrektur, Word-paste — bliver **plugins** på den, hver på sin egen delsti, så kernen forbliver som målt (148.283 B gzip). Plugin-API'et er components F101.6 (~12/12-2026, estimat).
+- `@broberg/cms-editor` (F213.2, Done, privat og aldrig udgivet) bliver IKKE et selvstændigt produkt. Den bevares som **opmåling og testkorpus**: rundturs-fixtures (14 embed-former + 164 værdier i examples/**), de 7 TipTap-fælder, no-provider-tests, størrelsesbudget og udbyder-typerne er kravspecifikationen til plugin-API'et og acceptporten for hvert plugin.
+- F213.3–F213.6 omskrives til plugin-arbejde (se kortene). Intet af det bygges, før components' API står.
+
+Det følgende er historik fra 1/12 og gælder kun hvor det ikke modsiger afsnittet her.
+
+
 ## Ordre
 Ejeren 1/12-2026, relayeret af fdaa (intercom #58683, ordret citat): «Bed også CMS om at lave sin editor som en pakke via Components - så har vi lidt at vælge mellem.» Bestilling: cms-admins richtext-editor (`packages/cms-admin/src/components/editor/rich-text-editor.tsx`, TipTap 3) udgives som @broberg/*-pakke via components, så den kan bruges uden for cms-admin. FDAA-admin er Stack B (Preact). Components får samtidig en tilsvarende bestilling om cardmems editor.
 
