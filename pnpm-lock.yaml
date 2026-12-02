@@ -9,7 +9,7 @@ overrides:
   websocket-driver: '>=0.8.0'
   cross-spawn: ^7.1.2
   tar: '>=7.5.19'
-  '@broberg/lens-engine': '>=0.15.0'
+  '@broberg/lens-engine': '>=0.15.1'
   shadcn>zod: ^4.6.6
   '@shadcn/registry>zod': ^4.6.6
   happy-dom: '>=21.0.4'
@@ -574,8 +574,8 @@ importers:
   packages/cms-cli:
     dependencies:
       '@broberg/lens-engine':
-        specifier: '>=0.15.0'
-        version: 0.15.0
+        specifier: '>=0.15.1'
+        version: 0.15.1
       '@hono/node-server':
         specifier: ^1.19.17
         version: 1.19.17(hono@4.13.13)
@@ -1073,8 +1073,8 @@ packages:
       '@broberg/ai-sdk':
         optional: true
 
-  '@broberg/lens-engine@0.15.0':
-    resolution: {integrity: sha512-dRSL5dyZmblRWGYH/3lN9PRgw4aiA6R9b/7j/W59YIsXBuuD7HqUxHYyEA8OW0ftcByI7VBw9q4H8BCQaehNKA==}
+  '@broberg/lens-engine@0.15.1':
+    resolution: {integrity: sha512-McYX33HoEJgWVes8Z1W6kb5xDe6APXI20pCY1ylvl2OXegjdsqfskYpnbXStaNtXXS4li1AfFEWeoR35yPjxAA==}
 
   '@broberg/mail-core@0.10.2':
     resolution: {integrity: sha512-EDYaqLAlOH4qpry20SMtDnvZPLKL5yomiJLn9IjCCx40jzyWb0zc+oEcG3lUkoz39hm+AqI8MrNn9+xGsRnVHw==}
@@ -6838,7 +6838,7 @@ snapshots:
     optionalDependencies:
       '@broberg/ai-sdk': 0.78.1
 
-  '@broberg/lens-engine@0.15.0':
+  '@broberg/lens-engine@0.15.1':
     dependencies:
       '@broberg/ai-sdk': 0.78.1
       '@mozilla/readability': 0.6.0
