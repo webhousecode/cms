@@ -197,3 +197,6 @@ localhost+*.pem
 .claude/scheduled_tasks.json
 .lens/
 .mcp.json.bak
+
+# Erlang crash dumps are never source (cardmem F452.4)
+erl_crash.dump
