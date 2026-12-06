@@ -10,6 +10,9 @@ Measured 6 Dec 2026 (origin default branch): these workflows deploy or publish o
 
 ```yaml
   security-gate:
+    # Push only: on a pull_request github.sha is the merge commit, which no security run carries,
+    # so the gate would wait 35 min and go red on every PR (Dependabot included).
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 40
     permissions:
@@ -38,5 +41,6 @@ Measured 6 Dec 2026 (origin default branch): these workflows deploy or publish o
 It does not run the security checks a second time — it waits for THIS commit's own `security` run and passes only on `completed success`. Anything else (failure, cancelled, timed out, no run within 35 min) stops the deploy. The step is safe under GitHub's `bash -e`: every non-zero exit is caught.
 
 ## Notes
+- The `if: github.event_name == 'push'` line is required when the workflow also runs on `pull_request`: there `github.sha` is the merge commit, no security run carries it, and the gate would wait 35 min and fail every PR. The deploy job is push-only, so nothing it guards is lost.
 - If the deploy job only runs on `workflow_dispatch`, gate it anyway — a manual deploy must not ship a red commit either.
 - A repo whose security run is red today will stop deploying until it is green or the finding is acked in `.github/security-ack.json` (reason + expiry). Fix the findings first (the repo's «Security gate baseline» card), then add the gate.
