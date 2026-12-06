@@ -35,12 +35,16 @@ export async function checkMobileSiteAccess(input: {
 }): Promise<MobileAccessDecision> {
   const { orgId, siteId, bearer, method } = input;
   const t = input.t ?? getT("en");
-  if (!orgId && !siteId) return null;
   if (!bearer) return null;
+  const { verifyToken } = await import("./auth");
+  const { isLookOnlyLens } = await import("./lens-principal");
+  const payload = await verifyToken(bearer);
+  // Security W49 H3 — decided BEFORE the "names no site" early return: a look-only Lens session
+  // must not reach any mobile route, whether or not it names a site.
+  if (payload && isLookOnlyLens(payload)) return { status: 403, error: t("system.mobile.lensLookOnlyNotMobile") };
+  if (!orgId && !siteId) return null;
   if (!isSafeId(orgId) || !isSafeId(siteId)) return { status: 400, error: t("system.mobile.invalidIds") };
 
-  const { verifyToken } = await import("./auth");
-  const payload = await verifyToken(bearer);
   if (!payload) return null; // the route itself answers 401
   if ((payload as { editSession?: unknown }).editSession === true) return { status: 403, error: t("system.mobile.editSessionNotMobile") };
 

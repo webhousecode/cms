@@ -7,7 +7,8 @@ import { resolveApiKeyToSite } from "@/lib/mcp-config";
 import fs from "fs/promises";
 import path from "path";
 import { resolveJwtSecret } from "@/lib/dev-jwt-secret";
-import { revisionsFileFor, internalApiPath } from "@/lib/mcp-admin-paths";
+import { revisionsFileFor, internalApiPath, internalCallHeaders } from "@/lib/mcp-admin-paths";
+import { redactSiteConfigForMcp } from "@/lib/site-config-redact";
 
 export const dynamic = "force-dynamic";
 
@@ -157,19 +158,15 @@ export async function GET(request: NextRequest) {
     // ── Site Config (direct file I/O) ────────────────────────────
     async readSiteConfig() {
       const stored = await readJson<Record<string, unknown>>("site-config.json");
-      const safe = { ...stored } as Record<string, unknown>;
-      delete safe.anthropicApiKey; delete safe.openaiApiKey;
-      delete safe.geminiApiKey; delete safe.braveApiKey;
-      delete safe.tavilyApiKey; delete safe.resendApiKey;
-      delete safe.deployApiToken; delete safe.calendarSecret;
-      return safe;
+      // Security W49 H2: the same name-based redaction as the web route (was 8 named keys).
+      return redactSiteConfigForMcp(stored);
     },
 
     async writeSiteConfig(patch: Record<string, unknown>) {
       const existing = await readJson<Record<string, unknown>>("site-config.json") ?? {};
       const next = { ...existing, ...patch };
       await writeJson("site-config.json", next);
-      return next;
+      return redactSiteConfigForMcp(next); // never echo a stored secret back to the caller
     },
 
     // ── Media (direct adapter — no getActiveSitePaths) ───────────
@@ -290,7 +287,7 @@ export async function GET(request: NextRequest) {
       const serviceToken = resolveJwtSecret();
       const res = await fetch(`${baseUrl}${internalApiPath("cms", "agents", agentId, "run")}`, {
         method: "POST",
-        headers: { "Content-Type": "application/json", "x-cms-service-token": serviceToken },
+        headers: internalCallHeaders(serviceToken, { orgId: resolved.orgId, siteId: resolved.siteId }),
         body: JSON.stringify({ prompt, collection }),
       });
       if (!res.ok) throw new Error("Agent run failed");
@@ -346,7 +343,7 @@ export async function GET(request: NextRequest) {
       const serviceToken = resolveJwtSecret();
       const res = await fetch(`${baseUrl}/api/admin/deploy`, {
         method: "POST",
-        headers: { "Content-Type": "application/json", "x-cms-service-token": serviceToken },
+        headers: internalCallHeaders(serviceToken, { orgId: resolved.orgId, siteId: resolved.siteId }),
       });
       if (!res.ok) throw new Error("Deploy failed");
       return await res.json();
@@ -378,9 +375,9 @@ export async function GET(request: NextRequest) {
       // Backup is complex (zip creation) — use internal HTTP
       const baseUrl = process.env.NEXTAUTH_URL || `http://localhost:${process.env.PORT || 3010}`;
       const serviceToken = resolveJwtSecret();
-      const res = await fetch(`${baseUrl}/api/admin/backup`, {
+      const res = await fetch(`${baseUrl}/api/admin/backups`, {
         method: "POST",
-        headers: { "Content-Type": "application/json", "x-cms-service-token": serviceToken },
+        headers: internalCallHeaders(serviceToken, { orgId: resolved.orgId, siteId: resolved.siteId }),
         body: JSON.stringify({ trigger: "manual" }),
       });
       if (!res.ok) throw new Error("Backup failed");
@@ -393,7 +390,7 @@ export async function GET(request: NextRequest) {
       const serviceToken = resolveJwtSecret();
       const res = await fetch(`${baseUrl}${internalApiPath("cms", collection, slug, "translate")}`, {
         method: "POST",
-        headers: { "Content-Type": "application/json", "x-cms-service-token": serviceToken },
+        headers: internalCallHeaders(serviceToken, { orgId: resolved.orgId, siteId: resolved.siteId }),
         body: JSON.stringify({ targetLocale, publish }),
       });
       if (!res.ok) { const err = await res.json().catch(() => ({})); throw new Error(err.error ?? "Translation failed"); }
@@ -405,7 +402,7 @@ export async function GET(request: NextRequest) {
       const serviceToken = resolveJwtSecret();
       const res = await fetch(`${baseUrl}/api/admin/translate-bulk`, {
         method: "POST",
-        headers: { "Content-Type": "application/json", "x-cms-service-token": serviceToken },
+        headers: internalCallHeaders(serviceToken, { orgId: resolved.orgId, siteId: resolved.siteId }),
         body: JSON.stringify({ targetLocale, publish }),
       });
       if (!res.ok) throw new Error("Bulk translation failed");

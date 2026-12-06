@@ -70,6 +70,7 @@
   "mobile": {
     "invalidIds": "Invalid orgId or siteId",
     "editSessionNotMobile": "Inline-edit session is not a mobile login",
+    "lensLookOnlyNotMobile": "Lens' look-only session is not a mobile login",
     "siteNotFound": "Site not found"
   },
   "agents": {

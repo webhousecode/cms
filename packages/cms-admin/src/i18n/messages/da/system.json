@@ -70,6 +70,7 @@
   "mobile": {
     "invalidIds": "Ugyldigt orgId eller siteId",
     "editSessionNotMobile": "En inline-redigeringssession er ikke et mobil-login",
+    "lensLookOnlyNotMobile": "Lens' kun-se-session er ikke et mobil-login",
     "siteNotFound": "Site ikke fundet"
   },
   "agents": {

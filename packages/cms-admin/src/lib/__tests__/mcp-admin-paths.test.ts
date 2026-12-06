@@ -53,3 +53,44 @@ describe("internalApiPath", () => {
     expect(() => internalApiPath("cms", "ok", bad, "translate")).toThrow(InvalidIdError);
   });
 });
+
+// Security W49 H1 — the MCP route called its own HTTP API with the service token but named no
+// site, so the proxy fell back to the registry's DEFAULT site: a key bound to site A could deploy,
+// translate (write content) and run agents on the default site.
+import { internalCallHeaders } from "../mcp-admin-paths";
+import fsSync from "fs";
+
+describe("internalCallHeaders", () => {
+  it("names the key's org and site so the proxy scopes the call to THAT site", () => {
+    const h = internalCallHeaders("tok", { orgId: "webhouse", siteId: "sanneandersen" });
+    expect(h["x-cms-service-token"]).toBe("tok");
+    expect(h["x-cms-active-org"]).toBe("webhouse");
+    expect(h["x-cms-active-site"]).toBe("sanneandersen");
+    expect(h["Content-Type"]).toBe("application/json");
+  });
+
+  it("for the single-site install (default/default) it names no site: the default IS the site", () => {
+    const h = internalCallHeaders("tok", { orgId: "default", siteId: "default" });
+    expect(h["x-cms-active-site"]).toBeUndefined();
+    expect(h["x-cms-active-org"]).toBeUndefined();
+    expect(h["x-cms-service-token"]).toBe("tok");
+  });
+
+  it.each([["../x"], ["a b"], ["A"], [""], ["a;b"]])("refuses an unsafe id %j (it ends up in a cookie)", (bad) => {
+    expect(() => internalCallHeaders("tok", { orgId: bad, siteId: "ok" })).toThrow(InvalidIdError);
+    expect(() => internalCallHeaders("tok", { orgId: "ok", siteId: bad })).toThrow(InvalidIdError);
+  });
+});
+
+describe("every internal fetch in the MCP admin route is scoped to the key's site", () => {
+  const src = fsSync.readFileSync(path.resolve(__dirname, "../../app/api/mcp/admin/route.ts"), "utf-8");
+  const calls = [...src.matchAll(/await fetch\(/g)].map((m) => m.index as number);
+
+  it("finds the internal calls (not an empty pass)", () => {
+    expect(calls.length).toBeGreaterThanOrEqual(5);
+  });
+  it("each one builds its headers with internalCallHeaders — a sixth fetch without a site cannot slip in", () => {
+    const unscoped = calls.filter((i) => !src.slice(i, i + 500).includes("internalCallHeaders("));
+    expect(unscoped.map((i) => src.slice(0, i).split("\n").length)).toEqual([]);
+  });
+});

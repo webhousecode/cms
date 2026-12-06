@@ -15,6 +15,7 @@
 
 import type { NextRequest } from "next/server";
 import { verifyToken, type SessionPayload } from "./auth";
+import { isLookOnlyLens } from "./lens-principal";
 
 export type MobileSession = SessionPayload & { id: string };
 
@@ -30,5 +31,8 @@ export async function getMobileSession(req: NextRequest): Promise<MobileSession 
   // Security W41 H6 — an inline-edit token (handed to a customer's site) is
   // not a mobile login.
   if ((payload as { editSession?: unknown }).editSession === true) return null;
+  // Security W49 H3 — Lens' look-only session never writes, and /api/mobile/* is a public prefix
+  // that skips the proxy's Lens write guard: refuse it here instead.
+  if (isLookOnlyLens(payload)) return null;
   return { ...payload, id: payload.sub };
 }

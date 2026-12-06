@@ -31,3 +31,13 @@ export function stripSecretsForNonAdmin(result: Record<string, unknown>): void {
   delete result.mcpServers;
   delete result.deployHookUrl;
 }
+
+/**
+ * Security W49 H2 — the MCP view of a site config: a copy with every secret removed, by the same
+ * name-based rule as the web route. A caller with only `read` scope must not see a credential.
+ */
+export function redactSiteConfigForMcp(stored: Record<string, unknown> | null | undefined): Record<string, unknown> {
+  const safe: Record<string, unknown> = { ...(stored ?? {}) };
+  stripSecretsForNonAdmin(safe);
+  return safe;
+}
