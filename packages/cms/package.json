@@ -70,7 +70,6 @@
     "access": "public"
   },
   "dependencies": {
-    "@hono/node-server": "^1.19.17",
     "better-sqlite3": "^11.10.0",
     "drizzle-orm": "^0.45.4",
     "hono": "^4.13.13",
