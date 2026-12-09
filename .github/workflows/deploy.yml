@@ -54,6 +54,8 @@ jobs:
   gate:
     name: Port — typecheck, enhedsprøver, E2E
     uses: ./.github/workflows/test.yml
+    with:
+      gate: true # this IS the test run for the commit — test.yml's own push run skips itself
     secrets: inherit
 
   # F201.17 — no deploy while a secret sits anywhere in the history.

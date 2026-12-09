@@ -10,14 +10,52 @@ on:
   # hinanden. Uden workflow_call kunne deploy.yml kun kopiere jobbene, og en
   # kopi ville netop ikke være den suite der stod rød i over 100 kørsler.
   workflow_call:
+    inputs:
+      # CIrkus F001.7 — deploy.yml passes true: it IS the gate for that commit, always run.
+      gate:
+        type: boolean
+        default: false
     secrets:
       CMS_JWT_SECRET:
         required: false
 
 jobs:
+  # CIrkus F001.7 — one suite run per commit. A push that Deploy webhouse.app also runs for is
+  # tested by Deploy's gate (it calls this file with gate: true); running here too would pay for the
+  # suite twice. This job answers "does THIS standalone run need to test anything?" with `run=false`
+  # ONLY when Deploy provably covers the commit. Test-only commits (Deploy ignores them) and every
+  # pull request still run in full. Any doubt or failure here → the tests run (see the `if` below).
+  decide:
+    name: Decide whether this push needs its own run
+    if: ${{ inputs.gate != true }}
+    runs-on: broberg-runner
+    outputs:
+      run: ${{ steps.d.outputs.run }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: d
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -u
+          zero=0000000000000000000000000000000000000000
+          if [ "$EVENT" != "push" ] || [ -z "$BEFORE" ] || [ "$BEFORE" = "$zero" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          if ! git fetch --no-tags --depth=1 origin "$BEFORE"; then
+            echo "run=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          git diff --name-only "$BEFORE" "$SHA" | node scripts/ci-decide-tests.mjs >> "$GITHUB_OUTPUT"
+
   typecheck:
     name: TypeScript type-check
     runs-on: broberg-runner-large
+    needs: decide
+    # Skip ONLY on an explicit "false". A skipped (gate call) or failed decide leaves the output
+    # empty, and then the tests run — a broken decider must never turn the suite off.
+    if: ${{ !cancelled() && needs.decide.outputs.run != 'false' }}
     steps:
       - uses: actions/checkout@v7
 
