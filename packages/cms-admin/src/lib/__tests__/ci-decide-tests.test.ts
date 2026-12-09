@@ -5,7 +5,6 @@
 import { describe, it, expect } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
-// @ts-expect-error plain .mjs script outside the package, no types
 import { decideStandalone, matches, DEPLOY_IGNORE, DOCS_ONLY } from "../../../../../scripts/ci-decide-tests.mjs";
 
 const ROOT = path.resolve(__dirname, "../../../../..");
