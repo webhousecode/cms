@@ -17,7 +17,7 @@ on:
 jobs:
   typecheck:
     name: TypeScript type-check
-    runs-on: ubuntu-latest
+    runs-on: broberg-runner-large
     steps:
       - uses: actions/checkout@v7
 
@@ -46,7 +46,7 @@ jobs:
 
   unit-tests:
     name: Unit tests
-    runs-on: ubuntu-latest
+    runs-on: broberg-runner-large
     needs: typecheck
     steps:
       - uses: actions/checkout@v7
@@ -87,7 +87,7 @@ jobs:
 
   e2e-tests:
     name: E2E tests
-    runs-on: ubuntu-latest
+    runs-on: broberg-runner
     needs: unit-tests
     steps:
       - uses: actions/checkout@v7

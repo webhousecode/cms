@@ -10,7 +10,7 @@ on:
 jobs:
   secrets-scan:
     name: Secrets Detection
-    runs-on: ubuntu-latest
+    runs-on: broberg-runner
     steps:
       - uses: actions/checkout@v7
         with:
@@ -25,7 +25,7 @@ jobs:
 
   sast:
     name: SAST (Semgrep)
-    runs-on: ubuntu-latest
+    runs-on: broberg-runner
     steps:
       - uses: actions/checkout@v7
       - name: Install and run Semgrep
@@ -35,7 +35,7 @@ jobs:
 
   dependency-audit:
     name: Dependency Audit
-    runs-on: ubuntu-latest
+    runs-on: broberg-runner
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -56,7 +56,7 @@ jobs:
 
   notify-discord:
     name: Discord Notification
-    runs-on: ubuntu-latest
+    runs-on: broberg-runner
     needs: [secrets-scan, sast, dependency-audit]
     if: >-
       always() && (

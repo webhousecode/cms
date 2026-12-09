@@ -67,7 +67,7 @@ jobs:
   stale:
     name: Skip if newer code is already live
     needs: [gate, secret-gate]
-    runs-on: ubuntu-latest
+    runs-on: broberg-runner
     timeout-minutes: 5
     outputs:
       skip: ${{ steps.stale.outputs.skip }}
@@ -98,8 +98,9 @@ jobs:
     concurrency:
       group: deploy-webhouse-app
       cancel-in-progress: true
-    uses: broberg-ai/components/.github/workflows/fly-server-deploy.yml@main
+    uses: broberg-ai/components/.github/workflows/fly-server-deploy.yml@fly-server-deploy-v1.0.0
     with:
+      runs-on: broberg-runner
       app: webhouse-app
       # One machine: the data lives on the `cms_data` volume.
       ha: false
@@ -114,7 +115,7 @@ jobs:
     name: Notify Discord
     needs: [deploy]
     if: always() && needs.deploy.result != 'skipped'
-    runs-on: ubuntu-latest
+    runs-on: broberg-runner
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Notify Discord

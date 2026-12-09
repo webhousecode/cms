@@ -31,7 +31,7 @@ jobs:
   # push from re-publishing the whole fleet (that path is the OIDC job below).
   publish:
     if: github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-latest
+    runs-on: broberg-runner
     environment: npm
     steps:
       - uses: actions/checkout@v7
@@ -182,7 +182,7 @@ jobs:
   # the OIDC claim match.
   publish-cms-chat-client-oidc:
     if: startsWith(github.ref, 'refs/tags/cms-chat-client-v')
-    runs-on: ubuntu-latest
+    runs-on: broberg-runner
     permissions:
       contents: read
       id-token: write
@@ -235,7 +235,7 @@ jobs:
   # held-back packages (e.g. token-safe @broberg/cms-inline-edit) out with it.
   publish-cms-cli:
     if: startsWith(github.ref, 'refs/tags/cms-cli-v')
-    runs-on: ubuntu-latest
+    runs-on: broberg-runner
     environment: npm
     permissions:
       contents: read
@@ -305,7 +305,7 @@ jobs:
   # workspace:* resolution step because this package is zero-dependency.
   publish-cms-inline-edit:
     if: startsWith(github.ref, 'refs/tags/cms-inline-edit-v')
-    runs-on: ubuntu-latest
+    runs-on: broberg-runner
     environment: npm
     permissions:
       contents: read
