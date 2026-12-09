@@ -28,7 +28,7 @@ jobs:
   decide:
     name: Decide whether this push needs its own run
     if: ${{ inputs.gate != true }}
-    runs-on: broberg-runner
+    runs-on: ubuntu-latest
     outputs:
       run: ${{ steps.d.outputs.run }}
     steps:
@@ -51,7 +51,7 @@ jobs:
 
   typecheck:
     name: TypeScript type-check
-    runs-on: broberg-runner-large
+    runs-on: ubuntu-latest
     needs: decide
     # Skip ONLY on an explicit "false". A skipped (gate call) or failed decide leaves the output
     # empty, and then the tests run — a broken decider must never turn the suite off.
@@ -84,7 +84,7 @@ jobs:
 
   unit-tests:
     name: Unit tests
-    runs-on: broberg-runner-large
+    runs-on: ubuntu-latest
     needs: typecheck
     steps:
       - uses: actions/checkout@v7
@@ -125,7 +125,7 @@ jobs:
 
   e2e-tests:
     name: E2E tests
-    runs-on: broberg-runner
+    runs-on: ubuntu-latest
     needs: unit-tests
     steps:
       - uses: actions/checkout@v7

@@ -26,7 +26,7 @@ permissions:
 
 jobs:
   version:
-    runs-on: broberg-runner
+    runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.v.outputs.version }}
     steps:
@@ -59,7 +59,7 @@ jobs:
     # changelog and redeploys. Doesn't depend on the Docker build — fires
     # in parallel with `build`.
     needs: version
-    runs-on: broberg-runner
+    runs-on: ubuntu-latest
     steps:
       - name: Dispatch cms-release event to webhousecode/cms-docs
         env:

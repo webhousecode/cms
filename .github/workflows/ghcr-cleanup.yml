@@ -65,7 +65,7 @@ jobs:
     if: |
       github.event_name != 'workflow_run' ||
       github.event.workflow_run.conclusion == 'success'
-    runs-on: broberg-runner
+    runs-on: ubuntu-latest
     env:
       PACKAGE: cms-admin
       OWNER: webhousecode
