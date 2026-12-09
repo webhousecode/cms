@@ -7,16 +7,36 @@
 # date. Never disable the check.
 name: security
 on:
+  # F485.7 — a docs-only push or PR deploys nothing and changes no dependency or code, so
+  # deps/sast/install have nothing new to judge (owner, 9 Dec 2026). The nightly run scans
+  # everything regardless. secret-gate.yml deliberately has NO such filter: secrets leak in .md.
   push:
     branches: [main]
+    paths-ignore:
+      - 'docs/**'
+      - '**/*.md'
+      - '.claude/skills/**'
+      - '.claude/agents/**'
+      - '.claude/settings*.json'
   pull_request:
+    paths-ignore:
+      - 'docs/**'
+      - '**/*.md'
+      - '.claude/skills/**'
+      - '.claude/agents/**'
+      - '.claude/settings*.json'
   schedule:
     - cron: "23 1 * * *"
   workflow_dispatch:
+# F485 — CI cost (owner, 9 Dec 2026): a newer push to the same branch cancels this run.
+# Only the newest commit's result matters; the nightly run is never cancelled.
+concurrency:
+  group: security-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'schedule' }}
 permissions: {}
 jobs:
   security:
     permissions:
       contents: read
-    uses: broberg-ai/components/.github/workflows/security-gate.yml@a81c768c046721921a2fd354a4af9e20b8e1ccda # security-gate-v1.0.4
-    with: { engine-ref: security-gate-v1.0.4 }
+    uses: broberg-ai/components/.github/workflows/security-gate.yml@541398da91c03b77fc4fa207c6ea9fd38a964046 # security-gate-v1.1.0
+    with: { engine-ref: security-gate-v1.1.0 }
