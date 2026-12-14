@@ -2,6 +2,7 @@
 import { getAdminCms, getAdminConfig } from "@/lib/cms";
 import { getAI, mistralModel } from "@/lib/ai/client";
 import { readSiteConfig } from "@/lib/site-config";
+import { redactSiteConfigForMcp } from "@/lib/site-config-redact";
 import { loadRegistry, findSite } from "@/lib/site-registry";
 import { saveRevision } from "@/lib/revisions";
 import { buildLocaleInstruction, getSeoLimits } from "@/lib/ai/locale-prompt";
@@ -346,10 +347,8 @@ async function _buildAllTools(activeOrg?: string, activeSite?: string, uiLocale:
           lines.push(`  AI content ratio: ${pct}% (${ratio.aiEdits} AI / ${ratio.humanEdits} human edits)`);
         } catch { /* analytics unavailable — the rest of the summary still stands */ }
 
-        // Settings, minus the secrets get_site_config also strips.
-        const safe = { ...siteConfig } as Record<string, unknown>;
-        delete safe.anthropicApiKey;
-        delete safe.openaiApiKey;
+        // Settings, minus every secret (Security W51 H1) — the same name-based rule as the REST and MCP routes.
+        const safe = redactSiteConfigForMcp({ ...siteConfig });
         lines.push(``, `Settings:`, JSON.stringify(safe, null, 2));
 
         if (siteConfig.deployProvider && siteConfig.deployProvider !== "off") {
@@ -622,10 +621,8 @@ async function _buildAllTools(activeOrg?: string, activeSite?: string, uiLocale:
       permission: "content.read",
       handler: async () => {
         const siteConfig = await readSiteConfig();
-        // Remove sensitive keys
-        const safe = { ...siteConfig } as Record<string, unknown>;
-        delete safe.anthropicApiKey;
-        delete safe.openaiApiKey;
+        // Security W51 H1 — content.read is enough to call this, so strip every secret, by name.
+        const safe = redactSiteConfigForMcp({ ...siteConfig });
         return JSON.stringify(safe, null, 2);
       },
     },
