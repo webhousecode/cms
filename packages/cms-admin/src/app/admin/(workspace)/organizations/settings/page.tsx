@@ -1,5 +1,6 @@
 "use client";
 
+import { toast } from "sonner";
 import { useEffect, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { useBrand } from "@/lib/brand-context";
@@ -196,12 +197,18 @@ export default function OrgSettingsPage() {
     for (const [k, v] of Object.entries(creds)) {
       if (v !== "" && v !== 0) patch[k] = v;
     }
-    await fetch("/api/admin/org-settings", {
+    const res = await fetch("/api/admin/org-settings", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(patch),
     });
     setCredsSaving(false);
+    // A refused save must never read as «Saved» (org keys are instance-admin only).
+    if (!res.ok) {
+      const body = (await res.json().catch(() => ({}))) as { error?: string };
+      toast.error(body.error ?? res.statusText);
+      return;
+    }
     setCredsSaved(true);
     setTimeout(() => setCredsSaved(false), 2000);
   }, [creds]);
