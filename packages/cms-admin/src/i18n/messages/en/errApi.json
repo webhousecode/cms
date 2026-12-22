@@ -1,4 +1,5 @@
 {
+  "upload": {"tooLarge": "The file is too large. The limit is {max} MB.", "unreadable": "The upload could not be read. Try again."},
   "common": {
     "unknown": "unknown",
     "unauthorized": "Unauthorized",

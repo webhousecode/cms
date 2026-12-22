@@ -9,6 +9,7 @@ import { denyViewers } from "@/lib/require-role";
 import { withSiteContext } from "@/lib/site-context";
 import { loadRegistry, findSiteOrgId } from "@/lib/site-registry";
 import { getServerTSafe } from "@/i18n/server";
+import { MAX_REQUEST_BODY_BYTES, MAX_REQUEST_BODY_MB } from "@/lib/upload-limits";
 
 const UPLOAD_BASE = process.env.UPLOAD_BASE ?? "";
 
@@ -30,7 +31,13 @@ async function resolveSiteCtx(siteId: string | null): Promise<{ orgId: string; s
 
 async function handleUpload(req: NextRequest): Promise<NextResponse> {
   const t = await getServerTSafe();
-  const formData = await req.formData();
+  // The proxy cuts a larger body, so say why instead of failing on the half that arrived.
+  if (Number(req.headers.get("content-length") ?? 0) > MAX_REQUEST_BODY_BYTES) {
+    return NextResponse.json({ error: t("errApi.upload.tooLarge", { max: MAX_REQUEST_BODY_MB }) }, { status: 413 });
+  }
+  // A body that is not valid multipart is the caller's mistake, not a server fault.
+  const formData = await req.formData().catch(() => null);
+  if (!formData) return NextResponse.json({ error: t("errApi.upload.unreadable") }, { status: 400 });
   const file = formData.get("file") as File | null;
   if (!file) return NextResponse.json({ error: t("errApi.common.noFile") }, { status: 400 });
 

@@ -1,8 +1,10 @@
 import type { NextConfig } from "next";
+import { MAX_REQUEST_BODY_MB } from "./src/lib/upload-limits";
 
 const nextConfig: NextConfig = {
   // Standalone output for Docker — self-contained server without node_modules
   output: "standalone",
+  experimental: { proxyClientMaxBodySize: `${MAX_REQUEST_BODY_MB}mb` },
 
   // F178.4 — the E2E suite needs its own build directory, not a preference.
   //

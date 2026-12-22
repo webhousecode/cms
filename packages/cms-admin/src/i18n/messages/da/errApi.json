@@ -1,4 +1,5 @@
 {
+  "upload": {"tooLarge": "Filen er for stor. Grænsen er {max} MB.", "unreadable": "Uploaden kunne ikke læses. Prøv igen."},
   "common": {
     "unknown": "ukendt",
     "unauthorized": "Ikke logget ind",
