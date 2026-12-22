@@ -1,3 +1,4 @@
+import { requirePermission } from "@/lib/permissions";
 import { NextRequest, NextResponse } from "next/server";
 import { getSessionWithSiteRole } from "@/lib/require-role";
 import { importExportZip, previewImport } from "@/lib/chat/chat-export";
@@ -8,6 +9,9 @@ export async function POST(request: NextRequest) {
   const t = await getServerTSafe();
   const session = await getSessionWithSiteRole();
   if (!session) return NextResponse.json({ error: t("errCms.shared.noAccess") }, { status: 403 });
+  // Security W52 H8 — memories and chats are chat use, not mere membership (same bar as /chat/memory).
+  const denied = await requirePermission("chat.use");
+  if (denied) return denied;
 
   const isPreview = request.nextUrl.searchParams.get("preview") === "true";
   const contentType = request.headers.get("content-type") ?? "";

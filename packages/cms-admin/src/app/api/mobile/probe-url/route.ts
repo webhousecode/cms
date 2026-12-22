@@ -1,3 +1,4 @@
+import { publicFetch } from "@/lib/public-fetch";
 import { NextResponse, type NextRequest } from "next/server";
 import { getMobileSession } from "@/lib/mobile-auth";
 import { getServerTSafe } from "@/i18n/server";
@@ -27,17 +28,12 @@ export async function GET(req: NextRequest) {
   try {
     // The mobile app receives LAN IP URLs (e.g. 192.168.x.x:3034) so it can
     // reach dev servers from the phone. But the probe runs server-side where
-    // those servers only bind to localhost. Rewrite LAN IP back to localhost.
-    let probeUrl = url;
+    // those servers only bind to localhost. Rewrite LAN IP back to localhost —
+    // in development only: in production every probe must be a public address.
     const lanPattern = /^(https?:\/\/)\d+\.\d+\.\d+\.\d+(:\d+)/;
-    if (lanPattern.test(probeUrl)) {
-      probeUrl = probeUrl.replace(lanPattern, "$1localhost$2");
-    }
-
-    const res = await fetch(probeUrl, {
-      method: "HEAD",
-      signal: AbortSignal.timeout(3000),
-    });
+    const res = process.env.NODE_ENV !== "production" && lanPattern.test(url)
+      ? await fetch(url.replace(lanPattern, "$1localhost$2"), { method: "HEAD", signal: AbortSignal.timeout(3000) })
+      : await publicFetch(url, { method: "HEAD", timeoutMs: 3000 });
     return NextResponse.json({ ok: res.ok });
   } catch {
     return NextResponse.json({ ok: false });

@@ -1,3 +1,4 @@
+import { requirePermission } from "@/lib/permissions";
 import type { NextRequest } from "next/server";
 import { redirectTo } from "@/lib/redirect";
 import { getActiveSitePaths } from "@/lib/site-paths";
@@ -158,6 +159,10 @@ export async function GET(request: NextRequest) {
   }
 
   // ── Connect flow (existing): store token for repo access ──────
+  // Security W52 H1 — this route is public and follows ?site=, so anyone with a GitHub account
+  // could replace a site's token. Storing it takes a signed-in user who may manage that site's tokens.
+  const denied = await requirePermission("tokens.manage");
+  if (denied) return denied;
   try {
     const { dataDir } = await getActiveSitePaths();
     await fs.mkdir(dataDir, { recursive: true });

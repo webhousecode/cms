@@ -1,3 +1,4 @@
+import { publicFetch } from "@/lib/public-fetch";
 import { NextRequest } from "next/server";
 import type { AiClient, ChatInput, Message, Tool } from "@broberg/ai-sdk";
 import { getApiKey } from "@/lib/ai-config";
@@ -64,12 +65,12 @@ const FETCH_URL_TOOL: Tool = {
 
 async function fetchUrl(url: string): Promise<string> {
   try {
-    const res = await fetch(url, {
+    const res = await publicFetch(url, {
       headers: { "User-Agent": "Mozilla/5.0 (compatible; webhouse-cms-brand-voice/1.0)" },
-      signal: AbortSignal.timeout(8000),
+      timeoutMs: 8000,
     });
     if (!res.ok) return `HTTP ${res.status} — could not fetch ${url}`; // i18n-ignore: tool result returned to the model
-    const html = await res.text();
+    const html = res.text();
     // Strip tags, collapse whitespace, limit length
     const text = html
       .replace(/<script[\s\S]*?<\/script>/gi, "")

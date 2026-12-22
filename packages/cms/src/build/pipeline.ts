@@ -4,7 +4,7 @@ import type { StorageAdapter } from '../storage/types.js';
 import type { CmsConfig } from '../schema/types.js';
 import { resolveSite } from './resolve.js';
 import { renderSite } from './render.js';
-import { writeOutput } from './output.js';
+import { writeOutput, assertInside } from './output.js';
 import { generateSitemap } from './sitemap.js';
 import { applyAutolinks } from './autolink.js';
 import { generateLlmsTxt, generateLlmsFullTxt, generateMarkdownPages } from './llms.js';
@@ -87,6 +87,7 @@ export async function runBuild(
   const mdPages = generateMarkdownPages(context, baseUrl);
   for (const pg of mdPages) {
     const mdPath = join(outDir, pg.path);
+    assertInside(outDir, mdPath);
     const mdDir = mdPath.substring(0, mdPath.lastIndexOf('/'));
     if (!existsSync(mdDir)) mkdirSync(mdDir, { recursive: true });
     writeFileSync(mdPath, pg.content, 'utf-8');

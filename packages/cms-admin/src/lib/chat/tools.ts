@@ -2310,10 +2310,10 @@ DESIGN GUIDELINES:
       handler: async (input: any) => {
         const { targetLocale, publish } = input;
         const baseUrl = process.env.NEXTAUTH_URL || `http://localhost:${process.env.PORT || 3010}`;
-        const serviceToken = resolveJwtSecret();
+        // Security W52 H7 — without the site headers this lands on the registry's DEFAULT site.
         const res = await fetch(`${baseUrl}/api/admin/translate-bulk`, {
           method: "POST",
-          headers: { "Content-Type": "application/json", "x-cms-service-token": serviceToken },
+          headers: siteHeaders(activeOrg, activeSite),
           body: JSON.stringify({ targetLocale, publish: publish ?? false }),
         });
         if (!res.ok) {

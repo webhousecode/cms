@@ -43,7 +43,7 @@ const collectionConfigSchema = z.object({
   name: z.string().min(1),
   label: z.string().optional(),
   slug: z.string().optional(),
-  urlPrefix: z.string().optional(),
+  urlPrefix: z.string().refine((v) => !v.split(/[\\/]/).includes('..'), 'urlPrefix must not contain ".."').optional(),
   parentField: z.string().optional(),
   fields: z.array(fieldConfigSchema).min(1),
   hooks: z.record(z.string(), z.any()).optional(),

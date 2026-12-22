@@ -1,3 +1,4 @@
+import { requireInstanceAdmin } from "@/lib/instance-admin";
 import { NextRequest, NextResponse } from "next/server";
 import { requirePermission } from "@/lib/permissions";
 import {
@@ -58,7 +59,8 @@ export async function GET(req: NextRequest) {
  */
 export async function POST(req: NextRequest) {
   const t = await getServerTSafe();
-  const denied = await requirePermission("deploy.trigger");
+  // Security W52 H10 — this spends the server's money and cannot be undone.
+  const denied = await requireInstanceAdmin();
   if (denied) return denied;
 
   if (!isDnsApiConfigured()) {

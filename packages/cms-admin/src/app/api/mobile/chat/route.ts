@@ -1,3 +1,4 @@
+import { publicFetch } from "@/lib/public-fetch";
 import { NextRequest, NextResponse } from "next/server";
 import crypto from "crypto";
 import { getMobileSession } from "@/lib/mobile-auth";
@@ -97,8 +98,8 @@ async function runChatJob(
               if (data) buf = Buffer.from(data);
             }
             if (!buf && imgUrl.startsWith("http") && !imgUrl.includes("/uploads/")) {
-              const r = await fetch(imgUrl, { signal: AbortSignal.timeout(5000) });
-              if (r.ok) buf = Buffer.from(await r.arrayBuffer());
+              const r = await publicFetch(imgUrl, { timeoutMs: 5000 });
+              if (r.ok) buf = r.body;
             }
             if (buf) {
               const ext = imgUrl.split(".").pop()?.toLowerCase() ?? "jpeg";

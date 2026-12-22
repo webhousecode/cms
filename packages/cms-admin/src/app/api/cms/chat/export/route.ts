@@ -1,3 +1,4 @@
+import { requirePermission } from "@/lib/permissions";
 import { NextResponse } from "next/server";
 import { getSessionWithSiteRole } from "@/lib/require-role";
 import { buildExportZip } from "@/lib/chat/chat-export";
@@ -11,6 +12,9 @@ export async function GET() {
   const t = await getServerTSafe();
   const session = await getSessionWithSiteRole();
   if (!session) return NextResponse.json({ error: t("errCms.shared.noAccess") }, { status: 403 });
+  // Security W52 H8 — memories and chats are chat use, not mere membership (same bar as /chat/memory).
+  const denied = await requirePermission("chat.use");
+  if (denied) return denied;
 
   // Resolve site name
   let siteName = "webhouse-site";

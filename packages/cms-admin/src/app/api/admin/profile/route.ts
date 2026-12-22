@@ -1,3 +1,4 @@
+import { isTokenSession } from "@/lib/instance-admin";
 import { NextRequest, NextResponse } from "next/server";
 import { verifyToken, verifyPassword, updateUser, createToken, COOKIE_NAME, getUsers } from "@/lib/auth";
 import { isUiLocale } from "@/i18n/locale";
@@ -29,6 +30,9 @@ export async function POST(request: NextRequest) {
 
     const payload = await verifyToken(token);
     if (!payload) return NextResponse.json({ error: t("errAdmin.common.unauthorized") }, { status: 401 });
+
+    // Security W52 H2 — an access token must never be exchanged for its owner's session cookie.
+    if (isTokenSession(payload)) return NextResponse.json({ error: t("errAdmin.common.unauthorized") }, { status: 403 });
 
     const { name, email, currentPassword, newPassword, zoom, lastActiveOrg, lastActiveSite, showLogoIcon, showCloseAllTabs, uiLocale } = (await request.json()) as {
       name?: string;

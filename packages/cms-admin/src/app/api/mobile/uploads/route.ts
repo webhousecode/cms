@@ -79,6 +79,9 @@ export async function GET(req: NextRequest) {
       headers: {
         "Content-Type": contentType,
         "Cache-Control": "public, max-age=86400, immutable",
+        "X-Content-Type-Options": "nosniff",
+        // Security W52 H3 — an uploaded SVG may carry script; a sandbox keeps it off this origin.
+        ...(ext === "svg" ? { "Content-Security-Policy": "sandbox" } : {}), // i18n-ignore: Content-Security-Policy header value
       },
     });
   } catch {

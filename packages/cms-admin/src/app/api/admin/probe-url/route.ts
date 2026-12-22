@@ -1,3 +1,4 @@
+import { publicFetch } from "@/lib/public-fetch";
 import { NextRequest, NextResponse } from "next/server";
 import { getSiteRole } from "@/lib/require-role";
 
@@ -19,32 +20,8 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ ok: false });
   }
 
-  // Block private/internal IPs to prevent SSRF
   try {
-    const parsed = new URL(url);
-    const host = parsed.hostname;
-    if (
-      host === "localhost" ||
-      host === "127.0.0.1" ||
-      host === "0.0.0.0" ||
-      host.startsWith("10.") ||
-      host.startsWith("172.") ||
-      host.startsWith("192.168.") ||
-      host === "169.254.169.254" ||
-      host.endsWith(".internal") ||
-      host === "[::1]"
-    ) {
-      return NextResponse.json({ ok: false });
-    }
-  } catch {
-    return NextResponse.json({ ok: false });
-  }
-
-  try {
-    const res = await fetch(url, {
-      method: "HEAD",
-      signal: AbortSignal.timeout(3000),
-    });
+    const res = await publicFetch(url, { method: "HEAD", timeoutMs: 3000 });
     return NextResponse.json({ ok: res.ok });
   } catch {
     return NextResponse.json({ ok: false });
