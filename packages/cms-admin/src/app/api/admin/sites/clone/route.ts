@@ -7,26 +7,19 @@
  * and _data (with secrets stripped). Registers the new site in the
  * target org (defaults to source's org).
  *
- * Auth: admin only.
+ * Auth: instance admin only.
  */
 import { NextRequest, NextResponse } from "next/server";
-import { cookies } from "next/headers";
-import { getSessionUser } from "@/lib/auth";
-import { getTeamMembers } from "@/lib/team";
+import { requireInstanceAdmin } from "@/lib/instance-admin";
 import { cloneSite } from "@/lib/site-clone";
 import { getServerTSafe } from "@/i18n/server";
 
 export async function POST(request: NextRequest) {
   const t = await getServerTSafe();
-  // Admin-only
-  const cookieStore = await cookies();
-  const session = await getSessionUser(cookieStore);
-  if (!session) return NextResponse.json({ error: t("errAdmin.common.unauthorized") }, { status: 401 });
-  const members = await getTeamMembers();
-  const membership = members.find((m) => m.userId === session.sub);
-  if (!membership || membership.role !== "admin") {
-    return NextResponse.json({ error: t("errAdmin.common.adminOnly") }, { status: 403 });
-  }
+  // Security W52 K4 — the caller names ANY source site and ANY target org, and the copy carries
+  // team.json: that is a registry-wide operation, so only the instance admin may do it.
+  const denied = await requireInstanceAdmin();
+  if (denied) return denied;
 
   try {
     const body = await request.json() as {

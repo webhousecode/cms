@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { readFile, writeFile } from "node:fs/promises";
-import { requirePermission } from "@/lib/permissions";
+import { requireInstanceAdmin } from "@/lib/instance-admin";
 import { loadRegistry, findSite } from "@/lib/site-registry";
 import { invalidate } from "@/lib/site-pool";
 import { getAI, mistralModel } from "@/lib/ai/client";
@@ -9,7 +9,8 @@ import { getServerTSafe } from "@/i18n/server";
 
 export async function POST(req: Request) {
   const t = await getServerTSafe();
-  const denied = await requirePermission("sites.write");
+  // Security W52 K1 — this writes model output into cms.config.ts, which the server executes.
+  const denied = await requireInstanceAdmin();
   if (denied) return denied;
 
   const { rawErrors } = (await req.json()) as { rawErrors: string };

@@ -3,6 +3,7 @@ import { getAdminCms, getAdminConfig } from "@/lib/cms";
 import { getAI, mistralModel } from "@/lib/ai/client";
 import { readSiteConfig } from "@/lib/site-config";
 import { redactSiteConfigForMcp } from "@/lib/site-config-redact";
+import { internalApiPath } from "@/lib/mcp-admin-paths";
 import { loadRegistry, findSite } from "@/lib/site-registry";
 import { saveRevision } from "@/lib/revisions";
 import { buildLocaleInstruction, getSeoLimits } from "@/lib/ai/locale-prompt";
@@ -1158,7 +1159,7 @@ async function _buildAllTools(activeOrg?: string, activeSite?: string, uiLocale:
             const serviceToken = process.env.CMS_JWT_SECRET;
             for (const targetLocale of targetLocales) {
               try {
-                const res = await fetch(`${baseUrl}/api/cms/${collection}/${doc.slug}/translate`, {
+                const res = await fetch(`${baseUrl}${internalApiPath("cms", collection, doc.slug, "translate")}`, {
                   method: "POST",
                   headers: { "Content-Type": "application/json", "x-cms-service-token": serviceToken || "" },
                   body: JSON.stringify({ targetLocale, publish: false }),
@@ -2277,7 +2278,7 @@ DESIGN GUIDELINES:
       handler: async (input: any) => {
         const { collection, slug, targetLocale, publish } = input;
         const baseUrl = process.env.NEXTAUTH_URL || `http://localhost:${process.env.PORT || 3010}`;
-        const res = await fetch(`${baseUrl}/api/cms/${collection}/${slug}/translate`, {
+        const res = await fetch(`${baseUrl}${internalApiPath("cms", collection, slug, "translate")}`, {
           method: "POST",
           headers: siteHeaders(activeOrg, activeSite),
           body: JSON.stringify({ targetLocale, publish: publish ?? false }),

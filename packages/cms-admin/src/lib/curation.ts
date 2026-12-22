@@ -1,3 +1,5 @@
+import { internalApiPath } from "./mcp-admin-paths";
+import { isSafeFileId } from "./safe-file-id";
 import fs from "fs/promises";
 import path from "path";
 import { getActiveSitePaths } from "./site-paths";
@@ -136,11 +138,12 @@ export async function approveQueueItem(id: string, asDraft = false): Promise<Que
     siteConfig.locales.length > 1
   ) {
     const targets = siteConfig.locales.filter((l) => l !== docLocale);
-    if (targets.length > 0) {
+    // Security W52 K3 — these two names go into a URL that carries the service token.
+    if (targets.length > 0 && isSafeFileId(item.collection) && isSafeFileId(item.slug)) {
       const baseUrl = process.env.NEXTAUTH_URL || `http://localhost:${process.env.PORT || 3010}`;
       const serviceToken = process.env.CMS_JWT_SECRET;
       for (const targetLocale of targets) {
-        fetch(`${baseUrl}/api/cms/${item.collection}/${item.slug}/translate`, {
+        fetch(`${baseUrl}${internalApiPath("cms", item.collection, item.slug, "translate")}`, {
           method: "POST",
           headers: { "Content-Type": "application/json", "x-cms-service-token": serviceToken || "" },
           body: JSON.stringify({ targetLocale, publish: true }),

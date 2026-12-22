@@ -24,7 +24,7 @@ export async function POST(request: NextRequest) {
     }
 
     const session = getBeamSession(beamId);
-    if (!session) {
+    if (!session || session.direction !== "receiving") {
       return NextResponse.json(
         { error: t("errApi.common.invalidBeamSession") },
         { status: 403 },

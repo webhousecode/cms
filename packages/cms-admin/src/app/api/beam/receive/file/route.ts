@@ -35,7 +35,8 @@ export async function POST(request: NextRequest) {
 
     // Verify beam session exists
     const session = getBeamSession(beamId);
-    if (!session || session.phase === "error" || session.phase === "done") {
+    // Security W52 K2 — a session WE are sending from is not an invitation to write here.
+    if (!session || session.direction !== "receiving" || session.phase === "error" || session.phase === "done") {
       return NextResponse.json(
         { error: t("errApi.common.invalidBeamSession") },
         { status: 403 },
