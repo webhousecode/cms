@@ -201,7 +201,7 @@ export async function resolveApiKeyToSite(bearerHeader: string | null, clientIp 
 /** Map an F134 Permission list to the legacy MCP scope vocabulary
  * (`read` / `write` / `publish` / `deploy` / `ai` / `admin`) so the
  * MCP server's existing TOOL_SCOPES checks keep working unchanged. */
-function permissionsToMcpScopes(perms: readonly string[]): string[] {
+export function permissionsToMcpScopes(perms: readonly string[]): string[] {
   const out = new Set<string>();
   if (perms.includes("*")) {
     out.add("admin"); out.add("read"); out.add("write");
@@ -210,13 +210,12 @@ function permissionsToMcpScopes(perms: readonly string[]): string[] {
   }
   for (const p of perms) {
     if (p.endsWith(":read")) out.add("read");
-    if (p === "content:write" || p === "media:write" || p === "forms:write") out.add("write");
-    if (p === "content:publish") { out.add("publish"); out.add("write"); }
-    if (p === "deploy:trigger") { out.add("deploy"); out.add("write"); }
-    if (p === "media:delete" || p === "content:publish") out.add("write");
-    if (p === "team:manage" || p === "tokens:manage" || p === "sites:write" || p === "org:settings:write") {
-      out.add("admin"); out.add("write");
-    }
+    // Security W53 H4 — MCP "write" edits documents, so only content:write grants it. A key that may
+    // upload, receive forms or deploy must not get it along the way.
+    if (p === "content:write") out.add("write");
+    if (p === "content:publish") out.add("publish");
+    if (p === "deploy:trigger") out.add("deploy");
+    if (p === "team:manage" || p === "tokens:manage" || p === "sites:write" || p === "org:settings:write") out.add("admin");
   }
   // "ai" permission doesn't map directly in F134 — tools tagged "ai" also
   // require "write" which the mapping above produces from content:write.

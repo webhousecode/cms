@@ -157,6 +157,41 @@ const PUBLIC_PREFIXES = [
   "/favicon",
 ];
 
+/** Admin paths that name their own site or show only the user's own data. */
+function isPageMembershipExempt(pathname: string): boolean {
+  return ["/admin/no-access", "/admin/account", "/admin/switch", "/admin/goto", "/admin/inline-edit"]
+    .some((p) => pathname === p || pathname.startsWith(`${p}/`));
+}
+
+/**
+ * Null when the session user may see admin pages of the active site; otherwise where to send them
+ * instead (`site: null` = they are on no site at all).
+ */
+async function adminPageRefusal(
+  sub: string,
+  role: unknown,
+  cookieHeader: string,
+): Promise<{ site: { orgId: string; siteId: string } | null } | null> {
+  const { isSelfDescribingPrincipal } = await import("./lib/require-role");
+  if (isSelfDescribingPrincipal(sub)) return null;
+  const { loadRegistry, getDefaultSite } = await import("./lib/site-registry");
+  const registry = await loadRegistry();
+  if (!registry) return null; // single-site mode — no tenants to separate
+  const { isInstanceAdminUser } = await import("./lib/instance-admin");
+  const { getUsers } = await import("./lib/auth");
+  if (isInstanceAdminUser({ sub, role: role as never }, await getUsers())) return null;
+  const { sanitizeActiveSiteCookies, activeSiteFromCookieHeader } = await import("./lib/active-site-cookie");
+  const named = activeSiteFromCookieHeader(sanitizeActiveSiteCookies(cookieHeader, registry));
+  const def = getDefaultSite(registry);
+  const site = named.orgId && named.siteId ? { orgId: named.orgId, siteId: named.siteId }
+    : def ? { orgId: def.org.id, siteId: def.site.id } : null;
+  if (!site) return null;
+  const { getTeamMembersForSite } = await import("./lib/team");
+  if ((await getTeamMembersForSite(site.orgId, site.siteId)).some((m) => m.userId === sub)) return null;
+  const { findFirstAccessibleSite } = await import("./lib/team-access");
+  return { site: await findFirstAccessibleSite(sub) };
+}
+
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
@@ -674,6 +709,21 @@ export async function proxy(request: NextRequest) {
           console.warn(`[membership] DENY user=${sub ?? "-"} ${request.method} ${pathname} site=${site?.siteId ?? "-"} reason=${refused}`);
           return NextResponse.json({ error: (await proxyT(request))("system.auth.noSiteAccess") }, { status: 403 });
         }
+      }
+    }
+    // Security W53 K2 — the same rule for admin PAGES. The layout's «no access» gate only hides the
+    // page: Next renders it anyway and ships its data in the payload, so the refusal has to be here.
+    if (isAdminPath && !isPageMembershipExempt(pathname) && typeof payload.sub === "string") {
+      const refusal = await adminPageRefusal(payload.sub, payload.role, requestHeaders.get("cookie") ?? "");
+      if (refusal) {
+        if (!refusal.site) {
+          return NextResponse.rewrite(new URL("/admin/no-access", request.url), { request: { headers: requestHeaders } });
+        }
+        const res = NextResponse.redirect(new URL("/admin", request.url));
+        const opts = { path: "/", maxAge: 60 * 60 * 24 * 365, sameSite: "lax" as const };
+        res.cookies.set("cms-active-org", refusal.site.orgId, opts);
+        res.cookies.set("cms-active-site", refusal.site.siteId, opts);
+        return res;
       }
     }
     return forwardOk();

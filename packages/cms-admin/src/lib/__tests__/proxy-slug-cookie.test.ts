@@ -28,6 +28,7 @@ vi.mock('../site-registry', () => {
     defaultSiteId: 'broberg-ai',
   };
   return {
+    getDefaultSite: () => ({ org: registry.orgs[0], site: registry.orgs[0].sites[0] }),
     loadRegistry: vi.fn(async () => registry),
     findSite: (reg: typeof registry, orgId: string, siteId: string) =>
       reg.orgs.find((o) => o.id === orgId)?.sites.find((s) => s.id === siteId) ?? null,
@@ -37,6 +38,10 @@ vi.mock('../site-registry', () => {
     },
   };
 });
+
+// u1 is on both teams: this seals the cookie, not the membership gate (security-w53-pages.test.ts).
+vi.mock('../team', () => ({ getTeamMembersForSite: async () => [{ userId: 'u1', role: 'admin' }] }));
+vi.mock('../auth', () => ({ getUsers: async () => [] }));
 
 const SECRET = new TextEncoder().encode(DEV_JWT_SECRET);
 let sessionCookie = '';

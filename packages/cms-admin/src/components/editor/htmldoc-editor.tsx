@@ -218,7 +218,8 @@ export function HtmlDocEditor({ field, value, onChange, locked }: Props) {
   // Listen for postMessage from iframe
   useEffect(() => {
     function onMessage(e: MessageEvent) {
-      if (!e.data) return;
+      // Security W53 H2 — only our own editing frame speaks to us.
+      if (!e.data || e.source !== iframeRef.current?.contentWindow) return;
 
       if (e.data.type === "wysiwygReady") {
         setWysiwygReady(true);

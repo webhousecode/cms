@@ -26,6 +26,7 @@
 export const RESERVED_ADMIN_SEGMENTS = new Set<string>([
   // (workspace) subroutes
   "account",
+  "no-access",
   "agents",
   "approve",
   "backup",

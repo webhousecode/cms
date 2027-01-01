@@ -1,3 +1,4 @@
+import { requirePermission } from "@/lib/permissions";
 import { NextRequest, NextResponse } from "next/server";
 import { loadRegistry, saveRegistry, findSite } from "@/lib/site-registry";
 import { sendTestPing, readRevalidationLog } from "@/lib/revalidation";
@@ -18,7 +19,8 @@ export async function GET() {
   return NextResponse.json({
     adapter: site.adapter ?? "filesystem",
     revalidateUrl: site.revalidateUrl ?? "",
-    revalidateSecret: site.revalidateSecret ?? "",
+    // Security W53 H3 — whoever holds this can push content to the live site.
+    revalidateSecret: (await requirePermission("settings.edit")) ? "" : (site.revalidateSecret ?? ""),
     log,
   });
 }

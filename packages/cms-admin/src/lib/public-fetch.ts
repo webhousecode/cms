@@ -47,6 +47,7 @@ export interface PublicResponse {
   status: number;
   ok: boolean;
   body: Buffer;
+  contentType: string;
   text(): string;
 }
 
@@ -91,7 +92,7 @@ export async function publicFetch(url: string, opts: PublicFetchOptions = {}): P
       chunks.push(chunk as Buffer);
     }
     const body = Buffer.concat(chunks);
-    return { status, ok: status >= 200 && status < 300, body, text: () => body.toString("utf-8") };
+    return { status, ok: status >= 200 && status < 300, body, contentType: res.headers["content-type"] ?? "", text: () => body.toString("utf-8") };
   }
   throw new Error("Too many redirects"); // i18n-ignore: internal guard
 }

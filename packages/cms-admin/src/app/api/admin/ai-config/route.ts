@@ -7,7 +7,12 @@ export async function GET() {
   const t = await getServerTSafe();
   try {
     const config = await readAiConfig();
-    return NextResponse.json(maskAiConfig(config));
+    const masked = maskAiConfig(config);
+    // Security W53 H3 — even a masked key is not for every member.
+    if (await requirePermission("settings.edit")) {
+      for (const key of Object.keys(masked)) if (/apiKey$/i.test(key)) delete (masked as unknown as Record<string, unknown>)[key];
+    }
+    return NextResponse.json(masked);
   } catch (err) {
     const msg = err instanceof Error ? err.message : t("errAdmin.common.error");
     return NextResponse.json({ error: msg }, { status: 500 });

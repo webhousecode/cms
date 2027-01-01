@@ -1,4 +1,5 @@
 /* i18n-ignore-file: tool descriptions, parameter descriptions, prompts and tool RESULT strings returned to the model; the chat UI never renders a tool result (ToolCallCard ignores `result`, its labels live in chat.toolCallCard) */
+import { publicFetch } from "@/lib/public-fetch";
 import { getAdminCms, getAdminConfig } from "@/lib/cms";
 import { getAI, mistralModel } from "@/lib/ai/client";
 import { readSiteConfig } from "@/lib/site-config";
@@ -189,14 +190,12 @@ export async function buildAllToolPairs(): Promise<ToolPair[]> {
         return "Error: URL must start with http:// or https://";
       }
       try {
-        const res = await fetch(url, {
-          signal: AbortSignal.timeout(10000),
-          headers: { "User-Agent": "webhouse-cms-chat/1.0" },
-        });
-        if (!res.ok) return `HTTP ${res.status}: ${res.statusText}`;
-        const ct = res.headers.get("content-type") ?? "";
+        // Security W53 H1 — public addresses only: this must not be a window into the server's network.
+        const res = await publicFetch(url, { timeoutMs: 10000, maxBytes: 2 * 1024 * 1024, headers: { "User-Agent": "webhouse-cms-chat/1.0" } });
+        if (!res.ok) return `HTTP ${res.status}`;
+        const ct = res.contentType;
         if (ct.includes("text/html") || ct.includes("text/plain") || ct.includes("json") || ct.includes("xml")) {
-          const text = await res.text();
+          const text = res.text();
           // Strip HTML tags for cleaner LLM consumption, limit to 50KB
           const stripped = text.replace(/<script[\s\S]*?<\/script>/gi, "").replace(/<style[\s\S]*?<\/style>/gi, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
           return stripped.slice(0, 50000);

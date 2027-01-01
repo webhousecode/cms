@@ -344,6 +344,7 @@ export default function InteractiveDetailPage() {
   });
   const [originalContent, setOriginalContent] = useState("");
   const iframeRef = useRef<HTMLIFrameElement>(null);
+  const pendingSaveRef = useRef(false);
   const { setTabTitle } = useTabs();
 
   const loadDetail = useCallback(async () => {
@@ -417,7 +418,11 @@ export default function InteractiveDetailPage() {
   /* Listen for postMessage from WYSIWYG iframe */
   useEffect(() => {
     function onMessage(e: MessageEvent) {
+      // Security W53 H2 — another window could post this and have its HTML saved with the editor's
+      // session: accept it only from our own editing frame, and only for a save the user pressed.
+      if (e.source !== iframeRef.current?.contentWindow || !pendingSaveRef.current) return;
       if (e.data?.type === "htmlContent") {
+        pendingSaveRef.current = false;
         const html = e.data.html as string;
         setCodeValue(html);
         saveContent(html);
@@ -452,6 +457,7 @@ export default function InteractiveDetailPage() {
 
   function handleVisualSave() {
     if (iframeRef.current?.contentWindow) {
+      pendingSaveRef.current = true;
       iframeRef.current.contentWindow.postMessage({ type: "getHtml" }, "*");
     }
   }

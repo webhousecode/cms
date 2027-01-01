@@ -5,6 +5,7 @@
  * - Single-site: CMS_CONFIG_PATH env var, no registry (backwards compatible)
  * - Multi-site:  _admin/registry.json with orgs + sites, cookie-based switching
  */
+import { publishedOnly, requestIsReader } from "./reader-view";
 import { createCms } from "@webhouse/cms";
 import type { CmsConfig } from "@webhouse/cms";
 import { dirname, isAbsolute, join, resolve } from "node:path";
@@ -61,6 +62,11 @@ async function getSingleSiteCms() {
 // ─── Public API ──────────────────────────────────────────
 
 export async function getAdminCms() {
+  const cms = await getAdminCmsUnfiltered();
+  return (await requestIsReader()) ? publishedOnly(cms) : cms;
+}
+
+async function getAdminCmsUnfiltered() {
   const registry = await loadRegistry();
 
   if (!registry) {
@@ -189,6 +195,11 @@ export async function getAdminConfig(): Promise<CmsConfig> {
 
 /** Get CMS instance for a specific site (no cookies needed) */
 export async function getAdminCmsForSite(orgId: string, siteId: string) {
+  const cms = await getAdminCmsForSiteUnfiltered(orgId, siteId);
+  return cms && (await requestIsReader({ orgId, siteId })) ? publishedOnly(cms) : cms;
+}
+
+async function getAdminCmsForSiteUnfiltered(orgId: string, siteId: string) {
   const registry = await loadRegistry();
   if (!registry) {
     const { cms } = await getSingleSiteCms();

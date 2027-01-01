@@ -63,6 +63,9 @@ export async function GET() {
     }))
     .filter((org) => org.sites.length > 0);
 
+  // Security W53 H3 — the revalidation secret is not for members to read.
+  for (const org of filteredOrgs) org.sites = org.sites.map(({ revalidateSecret: _secret, ...site }) => site);
+
   const filteredRegistry: Registry = {
     ...registry,
     orgs: filteredOrgs,

@@ -6,6 +6,8 @@
  * Backups stored in {dataDir}/backups/.
  * Manifest tracks all snapshots.
  */
+import { isInstanceCredentialFile } from "./beam/redact";
+import { loadRegistry } from "./site-registry";
 import { existsSync, readdirSync, statSync, createReadStream, createWriteStream, mkdirSync, rmSync } from "node:fs";
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import path from "node:path";
@@ -121,6 +123,7 @@ export async function createBackup(trigger: "manual" | "scheduled" = "manual"): 
     snapshot.documentCount = totalDocs;
 
     // Create zip
+    const multiTenant = (await loadRegistry()) !== null;
     await new Promise<void>((resolve, reject) => {
       const output = createWriteStream(zipPath);
       const archive = archiver("zip", { zlib: { level: 6 } });
@@ -162,6 +165,9 @@ export async function createBackup(trigger: "manual" | "scheduled" = "manual"): 
         for (const entry of dataEntries) {
           if (entry === "backups") continue; // don't backup backups
           if (entry === "user-state") continue; // ephemeral
+          // Security W53 H5 — with several tenants, a server-wide credential file lying in one site's
+          // _data must not travel in that site's backup. A single-site install keeps everything.
+          if (multiTenant && isInstanceCredentialFile(entry)) continue;
           const full = path.join(dataDir, entry);
           const stat = statSync(full);
           if (stat.isDirectory()) {

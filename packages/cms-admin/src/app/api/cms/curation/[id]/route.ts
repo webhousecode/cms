@@ -1,3 +1,4 @@
+import { requirePermission } from "@/lib/permissions";
 import { NextRequest, NextResponse } from "next/server";
 import { getQueueItem, approveQueueItem, rejectQueueItem, updateQueueItemData, pickAlternative } from "@/lib/curation";
 import { denyViewers } from "@/lib/require-role";
@@ -8,6 +9,7 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> }
 ) {
   const t = await getServerTSafe();
+  const denied = await requirePermission("content.edit"); if (denied) return denied;
   const { id } = await params;
   const item = await getQueueItem(id);
   if (!item) return NextResponse.json({ error: t("errCms.shared.notFound") }, { status: 404 });

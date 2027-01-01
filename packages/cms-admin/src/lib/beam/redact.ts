@@ -35,6 +35,13 @@ export const EXCLUDED_DATA_FILES = new Set([
 /** `users.json.bak`, `mcp-config.json.bak`, ... — a backup holds the same secrets. */
 const BACKUP_SUFFIX = /\.bak$/i;
 
+const INSTANCE_CREDENTIAL_FILES = ["users.json", "access-tokens.json", "device_tokens.json", "mcp-servers.json"];
+
+/** A store that holds credentials of the whole server (incl. its `.bak` and similar copies). */
+export function isInstanceCredentialFile(entry: string): boolean {
+  return INSTANCE_CREDENTIAL_FILES.some((f) => entry === f || entry.startsWith(`${f}.`));
+}
+
 export type RedactedDataFile =
   | { include: false }
   | { include: true; content: string; secrets: string[] };

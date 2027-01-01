@@ -7,6 +7,8 @@ export async function GET() {
   const t = await getServerTSafe();
   try {
     const config = await readMcpConfig();
+    // Security W53 H3 — key ids and scopes are settings, not member information.
+    const denied = await requirePermission("settings.edit"); if (denied) return denied;
     return NextResponse.json(maskMcpConfig(config));
   } catch (err) {
     const msg = err instanceof Error ? err.message : t("errAdmin.common.error");
