@@ -89,7 +89,7 @@ export function MCPSettingsPanel() {
 
   useEffect(() => {
     fetch("/api/admin/mcp-config")
-      .then((r) => r.json())
+      .then((r) => r.ok ? r.json() : { keys: [] })
       .then((d: McpConfigMasked) => { setConfig(d); setLoading(false); })
       .catch(() => setLoading(false));
   }, []);
