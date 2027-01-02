@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { readSiteConfig, readSiteConfigForSite } from "@/lib/site-config";
 import { loadRegistry } from "@/lib/site-registry";
+import { guardedFetch } from "@/lib/public-fetch";
 import { execFile } from "child_process";
 import { promisify } from "util";
 
@@ -9,7 +10,7 @@ const execFileAsync = promisify(execFile);
 /** HEAD-check a URL, return "up" | "down" */
 async function checkUrl(url: string): Promise<"up" | "down"> {
   try {
-    const res = await fetch(url, { method: "HEAD", signal: AbortSignal.timeout(3000) });
+    const res = await guardedFetch(url, { method: "HEAD", timeoutMs: 3000 });
     return res.ok ? "up" : "down";
   } catch {
     return "down";

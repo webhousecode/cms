@@ -5,6 +5,7 @@
  * Downloads media files to uploads/, rewrites URLs in content.
  * Transforms Gutenberg blocks to clean HTML.
  */
+import { guardedFetch } from "../public-fetch";
 import { mkdirSync, writeFileSync, existsSync } from "node:fs";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
@@ -119,7 +120,7 @@ export async function extractAllContent(
       const localPath = path.join(uploadDir, localName);
 
       if (!existsSync(localPath)) {
-        const res = await fetch(sourceUrl);
+        const res = await guardedFetch(sourceUrl, { timeoutMs: 60_000, maxBytes: 200 * 1024 * 1024 });
         if (res.ok) {
           const buf = Buffer.from(await res.arrayBuffer());
           writeFileSync(localPath, buf);
@@ -152,7 +153,8 @@ async function paginateWpApi(endpoint: string, auth?: string): Promise<any[]> {
 
   while (true) {
     try {
-      const res = await fetch(`${endpoint}?per_page=100&page=${page}&_embed=1`, {
+      const res = await guardedFetch(`${endpoint}?per_page=100&page=${page}&_embed=1`, {
+        timeoutMs: 30_000,
         headers: {
           "User-Agent": "webhouse.app-cms/1.0 (WordPress Migration)", // i18n-ignore: HTTP User-Agent header
           ...(auth ? { Authorization: `Basic ${btoa(auth)}` } : {}),

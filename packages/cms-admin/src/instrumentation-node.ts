@@ -60,6 +60,8 @@ async function publishTick() {
           action: a.action as "published" | "unpublished",
           title: a.title ?? a.slug,
           timestamp: now,
+          orgId,
+          siteId,
         }));
         emitSchedulerEvents(logEvents);
         try {

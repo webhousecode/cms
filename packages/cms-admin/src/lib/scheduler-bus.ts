@@ -11,6 +11,9 @@ export interface SchedulerEvent {
   slug: string;
   title: string;
   timestamp: string;
+  /** The site it happened on; a stream only forwards its own. */
+  orgId: string;
+  siteId: string;
 }
 
 // Singleton across hot reloads (globalThis survives Next.js HMR)

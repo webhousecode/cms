@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getActiveSitePaths } from "@/lib/site-paths";
+import { guardedFetch } from "@/lib/public-fetch";
 import { readFile } from "fs/promises";
 import path from "path";
 import { getServerTSafe } from "@/i18n/server";
@@ -57,7 +58,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ pat
       if (upstream.origin !== base.origin) {
         return NextResponse.json({ error: (await getServerTSafe())("errApi.common.forbidden") }, { status: 403 });
       }
-      const res = await fetch(upstream.href, { redirect: "manual", next: { revalidate: 300 } });
+      const res = await guardedFetch(upstream.href, { redirect: "manual" });
       if (res.ok) {
         const data = await res.arrayBuffer();
         return new NextResponse(data, {

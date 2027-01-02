@@ -1,4 +1,5 @@
 import { isDangerousUrl, isSchemeless } from "@broberg/cms-inline-edit";
+import { guardedFetch } from "./public-fetch";
 import { getAdminCms, getAdminConfig } from "@/lib/cms";
 import { readSiteConfig } from "@/lib/site-config";
 import { classifyByShape, normalisePath, sitemapPathsFromXml } from "@/lib/link-check-classify";
@@ -141,12 +142,10 @@ export async function runLinkCheck(
     const base = (siteConfig.deployProductionUrl || siteConfig.previewSiteUrl || "").trim();
     if (/^https?:\/\//i.test(base)) publicBase = base.replace(/\/$/, "");
     if (publicBase) {
-      const ctrl = new AbortController();
-      const t = setTimeout(() => ctrl.abort(), 8000);
-      const res = await fetch(`${publicBase}/sitemap.xml`, {
-        signal: ctrl.signal,
+      const res = await guardedFetch(`${publicBase}/sitemap.xml`, {
+        timeoutMs: 8000,
         headers: { "User-Agent": "webhouse-cms-link-checker/1.0" },
-      }).finally(() => clearTimeout(t));
+      });
       if (res.ok) {
         sitemapPaths = sitemapPathsFromXml(await res.text());
         if (!sitemapPaths) sitemapNote = "sitemap.xml indeholdt ingen adresser";

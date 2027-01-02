@@ -1,3 +1,4 @@
+import { guardedFetch } from "../public-fetch";
 /**
  * F03 — WordPress Site Probe.
  *
@@ -150,16 +151,10 @@ export async function probeWpSite(rawUrl: string): Promise<WpProbeResult> {
 // ── Helpers ──
 
 async function fetchWithTimeout(url: string, timeoutMs: number): Promise<Response> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-  try {
-    return await fetch(url, {
-      signal: controller.signal,
-      headers: { "User-Agent": "webhouse.app-cms/1.0 (WordPress Migration)" }, // i18n-ignore: HTTP User-Agent header
-    });
-  } finally {
-    clearTimeout(timer);
-  }
+  return guardedFetch(url, {
+    timeoutMs,
+    headers: { "User-Agent": "webhouse.app-cms/1.0 (WordPress Migration)" }, // i18n-ignore: HTTP User-Agent header
+  });
 }
 
 async function getWpCount(endpoint: string): Promise<number> {

@@ -6,6 +6,7 @@
  * Backups stored in {dataDir}/backups/.
  * Manifest tracks all snapshots.
  */
+import { webhookPost } from "./public-fetch";
 import { isInstanceCredentialFile } from "./beam/redact";
 import { loadRegistry } from "./site-registry";
 import { existsSync, readdirSync, statSync, createReadStream, createWriteStream, mkdirSync, rmSync } from "node:fs";
@@ -229,12 +230,7 @@ export async function createBackup(trigger: "manual" | "scheduled" = "manual"): 
             message: `Cloud backup failed: ${cloudErrMsg}`, // i18n-ignore: outgoing webhook payload (F210.4)
           };
           for (const wh of cfg.backupWebhooks) {
-            fetch(wh.url, {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify(payload),
-              signal: AbortSignal.timeout(10000),
-            }).catch(() => {});
+            webhookPost(wh.url, { "Content-Type": "application/json" }, JSON.stringify(payload), 10000).catch(() => {});
           }
         }
       } catch { /* webhook dispatch is best-effort */ }

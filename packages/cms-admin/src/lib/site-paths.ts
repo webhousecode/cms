@@ -153,6 +153,12 @@ function siteToPaths(site: { id?: string; configPath: string; contentDir?: strin
  * Get the full SiteEntry for the currently active site.
  * Returns null in single-site mode (no registry).
  */
+/** The org/site this request acts on; null in single-site mode. */
+export async function getActiveSiteIds(): Promise<{ orgId: string; siteId: string } | null> {
+  const registry = await loadRegistry();
+  return registry ? resolveActiveSiteIds(registry) : null;
+}
+
 export async function getActiveSiteEntry(): Promise<SiteEntry | null> {
   const registry = await loadRegistry();
   if (!registry) return null;

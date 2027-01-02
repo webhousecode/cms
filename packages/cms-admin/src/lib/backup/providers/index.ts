@@ -6,6 +6,7 @@
  */
 
 import type { BackupProvider, BackupProviderConfig } from "./types";
+import { assertPublicUrl } from "../../public-fetch";
 import { getServerTSafe } from "@/i18n/server";
 
 export type { BackupProvider, BackupProviderConfig, CloudBackupFile } from "./types";
@@ -25,6 +26,7 @@ export async function createBackupProvider(config: BackupProviderConfig): Promis
 
     case "s3": {
       if (!config.s3) throw new Error(t("deployText.backupProviders.s3Missing"));
+      if (config.s3.endpoint) await assertPublicUrl(config.s3.endpoint);
       const { S3BackupProvider } = await import("./s3");
       return new S3BackupProvider(config.s3);
     }

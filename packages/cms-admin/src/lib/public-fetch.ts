@@ -7,6 +7,7 @@
 import http from "node:http";
 import https from "node:https";
 import { lookup as dnsLookup, type LookupAddress } from "node:dns";
+import { lookup as dnsResolve } from "node:dns/promises";
 import { BlockList, isIP, type LookupFunction } from "node:net";
 
 const blocked = new BlockList();
@@ -48,6 +49,7 @@ export interface PublicResponse {
   ok: boolean;
   body: Buffer;
   contentType: string;
+  headers: Record<string, string>;
   text(): string;
 }
 
@@ -57,12 +59,15 @@ export interface PublicFetchOptions {
   headers?: Record<string, string>;
   timeoutMs?: number;
   maxBytes?: number;
+  /** "manual" hands the 3xx back instead of following it. */
+  redirect?: "manual";
 }
 
 export async function publicFetch(url: string, opts: PublicFetchOptions = {}): Promise<PublicResponse> {
   const { method = "GET", body: payload, headers = {}, timeoutMs = 8000, maxBytes = 10 * 1024 * 1024 } = opts;
   const signal = AbortSignal.timeout(timeoutMs);
   let current = new URL(url);
+  let sent = headers;
   for (let hop = 0; hop <= 5; hop++) {
     if (current.protocol !== "http:" && current.protocol !== "https:") throw new BlockedAddressError();
     // A literal address never reaches the lookup, so it is checked here.
@@ -72,7 +77,7 @@ export async function publicFetch(url: string, opts: PublicFetchOptions = {}): P
     const res = await new Promise<http.IncomingMessage>((resolve, reject) => {
       const request = (current.protocol === "https:" ? https : http).request(
         current,
-        { method, headers, signal, lookup: publicLookup },
+        { method, headers: sent, signal, lookup: publicLookup },
         resolve,
       );
       request.on("error", reject);
@@ -80,11 +85,14 @@ export async function publicFetch(url: string, opts: PublicFetchOptions = {}): P
     });
 
     const status = res.statusCode ?? 0;
-    if (status >= 300 && status < 400 && res.headers.location) {
+    if (status >= 300 && status < 400 && res.headers.location && opts.redirect !== "manual") {
       res.resume();
       // A POST is never replayed at a redirect target.
-      if (method === "POST") return { status, ok: false, body: Buffer.alloc(0), contentType: "", text: () => "" };
-      current = new URL(res.headers.location, current);
+      if (method === "POST") return { status, ok: false, body: Buffer.alloc(0), contentType: "", headers: {}, text: () => "" };
+      const next = new URL(res.headers.location, current);
+      // A login never follows to another host.
+      if (next.origin !== current.origin) sent = withoutCredentials(sent);
+      current = next;
       continue;
     }
     const chunks: Buffer[] = [];
@@ -95,9 +103,37 @@ export async function publicFetch(url: string, opts: PublicFetchOptions = {}): P
       chunks.push(chunk as Buffer);
     }
     const body = Buffer.concat(chunks);
-    return { status, ok: status >= 200 && status < 300, body, contentType: res.headers["content-type"] ?? "", text: () => body.toString("utf-8") };
+    const flat = Object.fromEntries(Object.entries(res.headers).map(([k, v]) => [k, Array.isArray(v) ? v.join(", ") : v ?? ""]));
+    return { status, ok: status >= 200 && status < 300, body, contentType: flat["content-type"] ?? "", headers: flat, text: () => body.toString("utf-8") };
   }
   throw new Error("Too many redirects"); // i18n-ignore: internal guard
+}
+
+const withoutCredentials = (h: Record<string, string>) =>
+  Object.fromEntries(Object.entries(h).filter(([k]) => !/^(authorization|cookie)$/i.test(k)));
+
+/**
+ * publicFetch in production, plain fetch in development (local previews and receivers are the
+ * normal case there). Same `Response` either way.
+ */
+export async function guardedFetch(url: string, opts: PublicFetchOptions = {}): Promise<Response> {
+  if (process.env.NODE_ENV !== "production") {
+    const { timeoutMs = 8000, maxBytes: _max, method, body, headers, redirect } = opts;
+    return fetch(url, { method, body, headers, redirect, signal: AbortSignal.timeout(timeoutMs) });
+  }
+  const r = await publicFetch(url, opts);
+  const empty = r.status === 204 || r.status === 304 || opts.method === "HEAD";
+  return new Response(empty ? null : new Uint8Array(r.body), { status: r.status, headers: r.headers });
+}
+
+/** For clients that open their own sockets (S3 SDK): refuse an endpoint that is not public. */
+export async function assertPublicUrl(url: string): Promise<void> {
+  if (process.env.NODE_ENV !== "production") return;
+  const u = new URL(url);
+  if (u.protocol !== "http:" && u.protocol !== "https:") throw new BlockedAddressError();
+  const host = u.hostname.replace(/^\[|\]$/g, "");
+  const addresses = isIP(host) ? [host] : (await dnsResolve(host, { all: true })).map((a) => a.address);
+  if (!addresses.length || !addresses.every(isPublicAddress)) throw new BlockedAddressError();
 }
 
 /**
