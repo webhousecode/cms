@@ -42,6 +42,9 @@ export async function GET(req: NextRequest): Promise<Response> {
           "Content-Length": String(result.sizeBytes),
           // Sandboxed preview — short cache; stats refresh after each deploy
           "Cache-Control": "private, max-age=10",
+          // Security W53 M6 — built HTML/SVG carries site content; it must not run as the admin origin.
+          "X-Content-Type-Options": "nosniff",
+          "Content-Security-Policy": "sandbox allow-scripts allow-forms allow-popups", // i18n-ignore: HTTP header value
         },
       });
     } catch (err) {

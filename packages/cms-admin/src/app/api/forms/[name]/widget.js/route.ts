@@ -29,7 +29,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ name
   var SUBMIT_URL = BASE + "/api/forms/" + FORM_NAME;
   var CONTAINER_ID = "webhouse-form-" + FORM_NAME;
 
-  function esc(s) { var d = document.createElement("div"); d.textContent = s; return d.innerHTML; }
+  function esc(s) { var d = document.createElement("div"); d.textContent = s; return d.innerHTML.replace(/"/g, "&quot;").replace(/'/g, "&#39;"); }
 
   function render(schema) {
     var el = document.getElementById(CONTAINER_ID);
@@ -57,7 +57,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ name
       } else if (f.type === "hidden") {
         html += '<input type="hidden" name="' + esc(f.name) + '" value="' + esc(f.defaultValue || "") + '">';
       } else {
-        var inputType = f.type === "phone" ? "tel" : f.type;
+        var inputType = f.type === "phone" ? "tel" : (["text", "email", "number", "url", "date"].indexOf(f.type) >= 0 ? f.type : "text");
         html += '<input type="' + inputType + '" name="' + esc(f.name) + '"' + (f.required ? ' required' : '') + (f.placeholder ? ' placeholder="' + esc(f.placeholder) + '"' : '') + ' style="padding:0.5rem;border:1px solid #ccc;border-radius:6px;font:inherit">';
       }
       html += '</div>';

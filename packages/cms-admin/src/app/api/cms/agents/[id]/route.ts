@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAgent, updateAgent, deleteAgent } from "@/lib/agents";
-import { denyViewers } from "@/lib/require-role";
+import { requirePermission } from "@/lib/permissions";
 import { getServerTSafe } from "@/i18n/server";
 
 export async function GET(
@@ -19,7 +19,7 @@ export async function PUT(
   { params }: { params: Promise<{ id: string }> }
 ) {
   const t = await getServerTSafe();
-  const denied = await denyViewers(); if (denied) return denied;
+  const denied = await requirePermission("agents.manage"); if (denied) return denied;
   const { id } = await params;
   try {
     const body = await request.json();
@@ -36,7 +36,7 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> }
 ) {
   const t = await getServerTSafe();
-  const denied = await denyViewers(); if (denied) return denied;
+  const denied = await requirePermission("agents.manage"); if (denied) return denied;
   const { id } = await params;
   try {
     await deleteAgent(id);

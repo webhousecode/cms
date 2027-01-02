@@ -5,6 +5,7 @@
  * Also dispatches a `form.submitted` event through the F35 webhook system.
  */
 
+import { webhookPost } from "../public-fetch";
 import type { FormConfig } from "@webhouse/cms";
 import type { FormSubmission } from "./types";
 import { getMailer, buildFrom } from "../mailer";
@@ -210,16 +211,12 @@ async function sendEmailNotification(form: FormConfig, sub: FormSubmission): Pro
 }
 
 async function forwardToWebhook(url: string, form: FormConfig, sub: FormSubmission): Promise<void> {
-  await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      event: "form.submitted",
-      form: form.name,
-      formLabel: form.label,
-      submission: sub,
-    }),
-  });
+  await webhookPost(url, { "Content-Type": "application/json" }, JSON.stringify({
+    event: "form.submitted",
+    form: form.name,
+    formLabel: form.label,
+    submission: sub,
+  }));
 }
 
 async function fireFormWebhookEvent(form: FormConfig, sub: FormSubmission): Promise<void> {

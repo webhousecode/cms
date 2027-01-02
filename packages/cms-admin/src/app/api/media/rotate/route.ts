@@ -1,3 +1,4 @@
+import { requirePermission } from "@/lib/permissions";
 import { NextRequest, NextResponse } from "next/server";
 import { getActiveSitePaths } from "@/lib/site-paths";
 import path from "node:path";
@@ -12,6 +13,8 @@ import { getServerTSafe } from "@/i18n/server";
  */
 export async function POST(req: NextRequest) {
   const t = await getServerTSafe();
+  // Security W53 M2 — this rewrites a file: readers may not.
+  const denied = await requirePermission("media.upload"); if (denied) return denied;
   const { file, angle } = (await req.json()) as { file?: string; angle?: number };
   if (!file || !angle || ![90, -90, 180].includes(angle)) {
     return NextResponse.json({ error: t("errApi.media.rotateParams") }, { status: 400 });

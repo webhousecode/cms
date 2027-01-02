@@ -14,6 +14,7 @@
  * Slug = site.id, unique across the whole registry (F208). An ambiguous
  * or unknown slug returns to /admin with ?error=site-not-found.
  */
+import { safeReturnTo } from "@/lib/safe-return";
 import type { NextRequest } from "next/server";
 import { redirectTo } from "@/lib/redirect";
 import { loadRegistry, findSiteOrgId } from "@/lib/site-registry";
@@ -39,7 +40,7 @@ export async function GET(
 
   // Build target — only allow same-origin paths (defense against
   // open-redirect via crafted ?next=https://evil.com).
-  const safeNext = next.startsWith("/") && !next.startsWith("//") ? next : "/admin";
+  const safeNext = safeReturnTo(next); // W53 L6: "/\\evil" parses as another origin
 
   const res = redirectTo(safeNext);
   const cookieOpts = {

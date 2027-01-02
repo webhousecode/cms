@@ -58,7 +58,7 @@ function loadSessions(): Map<string, QrSession> {
 
 function saveSessions(m: Map<string, QrSession>): void {
   try {
-    writeFileSync(SESSIONS_FILE, JSON.stringify([...m.entries()]), "utf-8");
+    writeFileSync(SESSIONS_FILE, JSON.stringify([...m.entries()]), { encoding: "utf-8", mode: 0o600 });
   } catch { /* non-fatal */ }
 }
 

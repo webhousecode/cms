@@ -21,7 +21,7 @@ export async function GET(req: NextRequest, { params }: Ctx) {
   const { id } = await params;
   const baseUrl = process.env.NEXTAUTH_URL || `http://localhost:${process.env.PORT || 3010}`;
 
-  const res = await fetch(`${baseUrl}/api/cms/chat/conversations/${id}`, {
+  const res = await fetch(`${baseUrl}/api/cms/chat/conversations/${encodeURIComponent(id)}`, {
     headers: { Cookie: `cms-active-org=${orgId}; cms-active-site=${siteId}; cms-session=${jwt}` },
   });
 
@@ -45,7 +45,7 @@ export async function DELETE(req: NextRequest, { params }: Ctx) {
   const { id } = await params;
   const baseUrl = process.env.NEXTAUTH_URL || `http://localhost:${process.env.PORT || 3010}`;
 
-  const res = await fetch(`${baseUrl}/api/cms/chat/conversations/${id}`, {
+  const res = await fetch(`${baseUrl}/api/cms/chat/conversations/${encodeURIComponent(id)}`, {
     method: "DELETE",
     headers: { Cookie: `cms-active-org=${orgId}; cms-active-site=${siteId}; cms-session=${jwt}` },
   });

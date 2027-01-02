@@ -4,7 +4,7 @@
  * Returns the JPEG buffer or null if extraction fails.
  */
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
-import { execSync } from "node:child_process";
+import { execFileSync } from "node:child_process";
 import path from "node:path";
 import { createHash } from "node:crypto";
 import { getActiveSitePaths } from "./site-paths";
@@ -39,14 +39,14 @@ export async function getVideoThumbnail(fileUrl: string): Promise<Buffer | null>
 
   // Generate with ffmpeg
   try {
-    execSync(
-      `ffmpeg -y -i ${JSON.stringify(filePath)} -ss 00:00:01 -frames:v 1 -vf "scale=320:-1" -q:v 3 ${JSON.stringify(thumbPath)}`, // i18n-ignore: shell command
+    execFileSync(
+      "ffmpeg", ["-y", "-i", filePath, "-ss", "00:00:01", "-frames:v", "1", "-vf", "scale=320:-1", "-q:v", "3", thumbPath], // no shell: a file name is never code
       { timeout: 10000, stdio: "pipe" },
     );
   } catch {
     try {
-      execSync(
-        `ffmpeg -y -i ${JSON.stringify(filePath)} -frames:v 1 -vf "scale=320:-1" -q:v 3 ${JSON.stringify(thumbPath)}`, // i18n-ignore: shell command
+      execFileSync(
+        "ffmpeg", ["-y", "-i", filePath, "-frames:v", "1", "-vf", "scale=320:-1", "-q:v", "3", thumbPath], // no shell: a file name is never code
         { timeout: 10000, stdio: "pipe" },
       );
     } catch {

@@ -60,7 +60,7 @@ export async function createGotoLink(input: {
   // Only allow internal admin paths — reject absolute URLs, protocol-relative
   // URLs, and anything that doesn't start with "/". This prevents open-redirect
   // abuse via crafted goto links.
-  if (!input.path.startsWith("/") || input.path.startsWith("//")) {
+  if (!input.path.startsWith("/") || input.path.startsWith("//") || input.path.includes("\\")) {
     throw new Error(`createGotoLink: path must be an internal path starting with "/", got "${input.path}"`); // i18n-ignore: developer guard (programming error)
   }
   const links = await load();

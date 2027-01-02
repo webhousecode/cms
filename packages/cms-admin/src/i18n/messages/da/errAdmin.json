@@ -179,6 +179,8 @@
     "cannotControlSelf": "cms-admin kan ikke styres fra brugerfladen"
   },
   "profile": {
+    "emailTaken": "Den e-mailadresse kan ikke bruges.",
+    "emailManaged": "Din e-mailadresse styres af dit login.",
     "userNotFound": "Brugeren blev ikke fundet",
     "unsupportedLanguage": "Sproget understøttes ikke",
     "currentPasswordRequired": "Nuværende adgangskode skal udfyldes",

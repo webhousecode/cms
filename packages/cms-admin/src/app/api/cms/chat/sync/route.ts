@@ -23,12 +23,13 @@ const g = globalThis as any;
 if (!g.__chatSyncClients) g.__chatSyncClients = new Set<SyncClient>();
 const clients: Set<SyncClient> = g.__chatSyncClients;
 
-function broadcast(event: string, data: unknown, excludeUserId?: string) {
+function broadcast(event: string, data: unknown, userId: string) {
   const payload = `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`; // i18n-ignore: SSE wire frame
   const encoder = new TextEncoder();
   const encoded = encoder.encode(payload);
   for (const client of clients) {
-    if (excludeUserId && client.userId === excludeUserId) continue;
+    // Security W53 M5 — a sync is between one person's own windows, never across users.
+    if (client.userId !== userId) continue;
     try {
       client.controller.enqueue(encoded);
     } catch {
@@ -78,6 +79,6 @@ export async function POST(request: NextRequest) {
   const { event, data } = await request.json() as { event: string; data: unknown };
   if (!event) return NextResponse.json({ error: t("errCms.chat.eventRequired") }, { status: 400 });
 
-  broadcast(event, data);
+  broadcast(event, data, session.userId);
   return NextResponse.json({ ok: true, clients: clients.size });
 }

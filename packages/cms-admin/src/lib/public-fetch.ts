@@ -52,14 +52,15 @@ export interface PublicResponse {
 }
 
 export interface PublicFetchOptions {
-  method?: "GET" | "HEAD";
+  method?: "GET" | "HEAD" | "POST";
+  body?: string;
   headers?: Record<string, string>;
   timeoutMs?: number;
   maxBytes?: number;
 }
 
 export async function publicFetch(url: string, opts: PublicFetchOptions = {}): Promise<PublicResponse> {
-  const { method = "GET", headers = {}, timeoutMs = 8000, maxBytes = 10 * 1024 * 1024 } = opts;
+  const { method = "GET", body: payload, headers = {}, timeoutMs = 8000, maxBytes = 10 * 1024 * 1024 } = opts;
   const signal = AbortSignal.timeout(timeoutMs);
   let current = new URL(url);
   for (let hop = 0; hop <= 5; hop++) {
@@ -75,12 +76,14 @@ export async function publicFetch(url: string, opts: PublicFetchOptions = {}): P
         resolve,
       );
       request.on("error", reject);
-      request.end();
+      request.end(payload);
     });
 
     const status = res.statusCode ?? 0;
     if (status >= 300 && status < 400 && res.headers.location) {
       res.resume();
+      // A POST is never replayed at a redirect target.
+      if (method === "POST") return { status, ok: false, body: Buffer.alloc(0), contentType: "", text: () => "" };
       current = new URL(res.headers.location, current);
       continue;
     }
@@ -95,4 +98,15 @@ export async function publicFetch(url: string, opts: PublicFetchOptions = {}): P
     return { status, ok: status >= 200 && status < 300, body, contentType: res.headers["content-type"] ?? "", text: () => body.toString("utf-8") };
   }
   throw new Error("Too many redirects"); // i18n-ignore: internal guard
+}
+
+/**
+ * Security W53 M8 — a webhook address is configured by a site, so in production it must be public.
+ * Development keeps plain fetch: local receivers are the normal case there.
+ */
+export async function webhookPost(url: string, headers: Record<string, string>, body: string, timeoutMs = 15000): Promise<{ status: number; ok: boolean }> {
+  if (process.env.NODE_ENV !== "production") {
+    return fetch(url, { method: "POST", headers, body, signal: AbortSignal.timeout(timeoutMs) });
+  }
+  return publicFetch(url, { method: "POST", headers, body, timeoutMs });
 }

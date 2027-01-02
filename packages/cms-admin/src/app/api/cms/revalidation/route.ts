@@ -3,7 +3,6 @@ import { NextRequest, NextResponse } from "next/server";
 import { loadRegistry, saveRegistry, findSite } from "@/lib/site-registry";
 import { sendTestPing, readRevalidationLog } from "@/lib/revalidation";
 import { cookies } from "next/headers";
-import { denyViewers } from "@/lib/require-role";
 import { getServerTSafe } from "@/i18n/server";
 
 /**
@@ -30,7 +29,7 @@ export async function GET() {
  */
 export async function POST(request: NextRequest) {
   const t = await getServerTSafe();
-  const denied = await denyViewers(); if (denied) return denied;
+  const denied = await requirePermission("settings.edit"); if (denied) return denied;
   const body = await request.json() as {
     action?: "test-ping" | "save";
     revalidateUrl?: string;

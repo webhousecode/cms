@@ -78,6 +78,13 @@ const nextConfig: NextConfig = {
   // Serve /uploads/* via the dynamic API route which reads from UPLOAD_DIR.
   // This means uploaded files can live anywhere (e.g. the site's public dir)
   // and admin thumbnails still work.
+  // Security W41 M1 — the admin is not framed by other sites, and responses are not sniffed.
+  async headers() {
+    return [
+      { source: "/:path*", headers: [{ key: "X-Content-Type-Options", value: "nosniff" }, { key: "Strict-Transport-Security", value: "max-age=31536000" }] },
+      { source: "/admin/:path*", headers: [{ key: "Content-Security-Policy", value: "frame-ancestors 'self'" }] },
+    ];
+  },
   async redirects() {
     return [
       { source: "/login", destination: "/admin/login", permanent: false },

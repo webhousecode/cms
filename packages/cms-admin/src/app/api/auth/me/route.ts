@@ -1,13 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createHash } from "crypto";
 import { verifyToken, getUsers, COOKIE_NAME, type UserRole } from "@/lib/auth";
 import { getTeamMembers, addTeamMember } from "@/lib/team";
 import { resolvePermissions } from "@/lib/permissions";
 
-function gravatarUrl(email: string, size = 80): string {
-  const hash = createHash("md5").update(email.toLowerCase().trim()).digest("hex");
-  return `https://www.gravatar.com/avatar/${hash}?s=${size}&d=404`;
-}
 
 export async function GET(request: NextRequest) {
   const token = request.cookies.get(COOKIE_NAME)?.value;
@@ -31,10 +26,10 @@ export async function GET(request: NextRequest) {
   }
   const membership = members.find((m) => m.userId === payload.sub);
 
-  // Prefer GitHub avatar for linked users, fall back to Gravatar
+  // GitHub avatar for linked users, otherwise none
   const avatarUrl = user?.githubUsername
     ? `https://github.com/${user.githubUsername}.png?size=64`
-    : gravatarUrl(payload.email);
+    : ""; // D-0c5b2f: no Gravatar; the UI shows initials
 
   const siteRole = (membership?.role ?? null) as UserRole | null;
   return NextResponse.json({

@@ -12,6 +12,11 @@ import { getServerTSafe } from "@/i18n/server";
  * Returns { published: [{ collection, slug }] }
  */
 export async function POST() {
+  // Security W53 L1 — this is a public prefix, so the proxy's look-only guard never saw it.
+  const { getSessionUser } = await import("@/lib/auth");
+  const { isLookOnlyLens } = await import("@/lib/lens-principal");
+  const session = await getSessionUser(await (await import("next/headers")).cookies()).catch(() => null);
+  if (session && isLookOnlyLens(session)) return NextResponse.json({ error: (await (await import("@/i18n/server")).getServerTSafe())("system.proxy.lensReadOnly") }, { status: 403 });
   const t = await getServerTSafe();
   const role = await getSiteRole();
   if (!role || role === "viewer") {

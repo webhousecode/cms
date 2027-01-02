@@ -179,6 +179,8 @@
     "cannotControlSelf": "Cannot control cms-admin from the UI"
   },
   "profile": {
+    "emailTaken": "That email address is not available.",
+    "emailManaged": "Your email address is managed by your login.",
     "userNotFound": "User not found",
     "unsupportedLanguage": "Unsupported language",
     "currentPasswordRequired": "Current password required",

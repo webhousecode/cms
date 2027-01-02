@@ -53,7 +53,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ pat
     const filePath = path.resolve(distDir, candidate);
 
     // Security: ensure resolved path is within dist/
-    if (!filePath.startsWith(path.resolve(distDir))) continue;
+    if (!filePath.startsWith(path.resolve(distDir) + path.sep)) continue;
 
     try {
       const s = await stat(filePath);

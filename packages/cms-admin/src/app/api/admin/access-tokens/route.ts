@@ -1,3 +1,4 @@
+import { isTokenSession } from "@/lib/instance-admin";
 import { cookies } from "next/headers";
 import { NextResponse, type NextRequest } from "next/server";
 import { getSessionUser } from "@/lib/auth";
@@ -39,6 +40,8 @@ export async function POST(req: NextRequest) {
   const denied = await requirePermission("tokens.manage"); if (denied) return denied;
   const user = await getSessionUser(await cookies());
   if (!user) return NextResponse.json({ error: t("errAdmin.common.notAuthenticated") }, { status: 401 });
+  // Security W53 M13 — a key must not mint keys: a narrow one could issue itself a full one.
+  if (isTokenSession(user)) return NextResponse.json({ error: t("errAdmin.common.unauthorized") }, { status: 403 });
 
   let body: {
     name?: string;

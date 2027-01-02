@@ -143,12 +143,7 @@ export async function buildAuthenticationOptions(
     userVerification: "preferred",
   });
 
-  // Store challenge on user if known; otherwise caller must track it by
-  // session (we use a short-lived cookie for usernameless flows).
-  if (user) {
-    await saveUser({ ...user, webauthnChallenge: options.challenge });
-  }
-
+  // The challenge travels in the caller's short-lived cookie: an anonymous request must not write users.json.
   return { options, userId: user?.id };
 }
 

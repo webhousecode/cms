@@ -13,6 +13,7 @@
  * Used by: scheduler-notify (publish), tools-scheduler (backup, link check),
  * agent-runner, content lifecycle hooks, deploy service.
  */
+import { webhookPost } from "./public-fetch";
 import crypto from "node:crypto";
 
 export interface WebhookEntry {
@@ -171,12 +172,7 @@ async function deliverSingle(
       await sleep(RETRY_DELAYS[attempt]);
     }
     try {
-      const res = await fetch(wh.url, {
-        method: "POST",
-        headers,
-        body: bodyStr,
-        signal: AbortSignal.timeout(15_000), // 15s timeout
-      });
+      const res = await webhookPost(wh.url, headers as Record<string, string>, bodyStr, 15_000); // 15s timeout
       lastStatus = res.status;
       if (res.ok) {
         return {

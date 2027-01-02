@@ -11,6 +11,7 @@
  *
  * Body: { status: "success" | "failure", url?: string, app?: string, duration?: number }
  */
+import { secretsEqual } from "@/lib/constant-time";
 import { NextRequest, NextResponse } from "next/server";
 import { getServerTSafe } from "@/i18n/server";
 
@@ -53,10 +54,14 @@ export async function POST(request: NextRequest) {
   const t = await getServerTSafe();
   const secret = process.env.DEPLOY_NOTIFY_SECRET || process.env.CMS_CRON_SECRET;
 
+  // Security W53 M5 — without a secret anyone could push a «deployed» banner with a link.
+  if (!secret && process.env.NODE_ENV === "production") {
+    return NextResponse.json({ error: t("errAdmin.common.unauthorized") }, { status: 401 });
+  }
   if (secret) {
     const auth = request.headers.get("authorization") ?? "";
     const token = auth.startsWith("Bearer ") ? auth.slice(7) : auth;
-    if (token !== secret) {
+    if (!secretsEqual(token, secret)) {
       return NextResponse.json({ error: t("errAdmin.common.unauthorized") }, { status: 401 });
     }
   }
@@ -71,7 +76,7 @@ export async function POST(request: NextRequest) {
   broadcast({
     event: "deploy-done",
     status: body.status ?? "success",
-    url: body.url,
+    url: /^https?:\/\//i.test(body.url ?? "") ? body.url : undefined,
     app: body.app,
     duration: body.duration,
     ts: Date.now(),

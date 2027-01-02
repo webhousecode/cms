@@ -1,3 +1,4 @@
+import { requireInstanceAdmin } from "@/lib/instance-admin";
 import { NextRequest, NextResponse } from "next/server";
 import { readdir, readFile, stat } from "node:fs/promises";
 import { join, resolve } from "node:path";
@@ -12,6 +13,8 @@ import { getServerTSafe } from "@/i18n/server";
  */
 export async function POST(request: NextRequest) {
   const t = await getServerTSafe();
+  // Security W53 M3 — this reads any folder on the server: instance admin only.
+  const denied = await requireInstanceAdmin(); if (denied) return denied;
   const { folderPath } = (await request.json()) as { folderPath: string };
 
   if (!folderPath) {

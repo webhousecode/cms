@@ -1,4 +1,5 @@
 "use client";
+import { safeReturnTo } from "@/lib/safe-return";
 import { BrandLogo } from "@/components/brand-logo";
 import { PoweredBy } from "@/components/powered-by";
 import { useBrand } from "@/lib/brand-context";
@@ -14,7 +15,8 @@ function LoginForm() {
   const params = useSearchParams();
   const brand = useBrand();
   const t = useT();
-  const from = params.get("from") ?? "/admin";
+  // Security W53 M9 — `from` is attacker-chosen: only an /admin path may be followed.
+  const from = safeReturnTo(params.get("from"));
   // F199.4 — BID's login rule: with Broberg ID on there is ONE login element,
   // the button to BID. No password, passkey, GitHub or QR — for anyone.
 

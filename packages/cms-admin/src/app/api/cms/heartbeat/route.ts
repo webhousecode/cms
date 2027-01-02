@@ -1,4 +1,5 @@
 /* i18n-ignore-file: heartbeat status lines are read only by the external cron caller (service token), never shown in the admin */
+import { requireInstanceAdmin } from "@/lib/instance-admin";
 import { NextResponse } from "next/server";
 
 /**
@@ -18,6 +19,10 @@ import { NextResponse } from "next/server";
  * Middleware already validates this, so the route itself trusts the caller.
  */
 export async function GET() {
+  // Security W53 M2 — this publishes, runs paid agents and backups. The cron caller's service
+  // token and the instance admin pass; a signed-in member (or a link they were tricked into) does not.
+  const denied = await requireInstanceAdmin();
+  if (denied) return denied;
   const started = Date.now();
   const ran: string[] = [];
   const errors: string[] = [];

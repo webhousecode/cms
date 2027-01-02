@@ -505,8 +505,8 @@ export const TOOL_SCOPES: Record<AdminToolName, string[]> = {
   list_scheduled:        ["read"],
   list_agents:           ["read"],
   list_curation_queue:   ["read"],
-  list_revisions:        ["read"],
-  list_trash:            ["read"],
+  list_revisions:        ["write"],
+  list_trash:            ["write"],
   list_deploy_history:   ["read"],
   run_link_check:        ["read"],
   // Write

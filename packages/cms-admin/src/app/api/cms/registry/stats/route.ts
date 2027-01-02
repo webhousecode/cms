@@ -1,3 +1,4 @@
+import { requirePermissionOnSite } from "@/lib/instance-admin";
 import { NextRequest, NextResponse } from "next/server";
 import { loadRegistry, findSite } from "@/lib/site-registry";
 import { getOrCreateInstance } from "@/lib/site-pool";
@@ -18,6 +19,10 @@ export async function GET(request: NextRequest) {
   if (!registry) {
     return NextResponse.json({ pages: 0, collections: 0 });
   }
+
+  // Security W53 L11 — the site is named in the query, so the permission is asked for THAT site.
+  const denied = await requirePermissionOnSite("content.read", orgId, siteId);
+  if (denied) return denied;
 
   const site = findSite(registry, orgId, siteId);
   if (!site) {

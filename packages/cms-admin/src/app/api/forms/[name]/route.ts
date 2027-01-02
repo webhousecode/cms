@@ -85,10 +85,17 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ nam
   }
 
   // Spam: rate limit
-  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || req.headers.get("x-real-ip") || "unknown";
+  // Security W53 M7 — x-forwarded-for is the sender's to write; Fly sets fly-client-ip itself.
+  const ip = req.headers.get("fly-client-ip") || req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || req.headers.get("x-real-ip") || "unknown";
   const ipHash = hashIp(ip);
   const maxPerHour = form.spam?.rateLimit ?? 5;
   if (isRateLimited(ipHash, name, maxPerHour)) {
+    return NextResponse.json({ error: t("errApi.forms.tooMany") }, { status: 429, headers: cors });
+  }
+
+  // One address cannot be mailed without end, whoever is sending (auto-reply goes there).
+  const recipient = typeof body.email === "string" ? body.email.toLowerCase().trim() : "";
+  if (recipient && isRateLimited(hashIp(recipient), `${name}:to`, maxPerHour)) {
     return NextResponse.json({ error: t("errApi.forms.tooMany") }, { status: 429, headers: cors });
   }
 
@@ -98,8 +105,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ nam
   // would block every submission from a form whose client hasn't adopted it.
   if (form.spam?.turnstile === true) {
     const token = String(body.turnstileToken ?? "");
-    const secret = process.env.TURNSTILE_SECRET_KEY || TURNSTILE_TEST_SECRET_KEY;
-    const ok = token.length > 0 && (await validateTurnstile(token, secret, ip !== "unknown" ? ip : undefined));
+    // The test key approves everything, so it is for development only: production fails closed.
+    const secret = process.env.TURNSTILE_SECRET_KEY || (process.env.NODE_ENV === "production" ? "" : TURNSTILE_TEST_SECRET_KEY);
+    const ok = secret !== "" && token.length > 0 && (await validateTurnstile(token, secret, ip !== "unknown" ? ip : undefined));
     if (!ok) {
       return NextResponse.json({ error: t("errApi.forms.verificationFailed") }, { status: 400, headers: cors });
     }

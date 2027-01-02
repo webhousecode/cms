@@ -17,6 +17,9 @@ export async function GET(_req: NextRequest) {
       headers: {
         "Content-Type": "text/html; charset=utf-8",
         "Cache-Control": "no-cache",
+        // Security W53 L8 — site HTML must not run as the admin origin.
+        "X-Content-Type-Options": "nosniff",
+        "Content-Security-Policy": "sandbox allow-scripts allow-forms allow-popups", // i18n-ignore: HTTP header value
       },
     });
   } catch {

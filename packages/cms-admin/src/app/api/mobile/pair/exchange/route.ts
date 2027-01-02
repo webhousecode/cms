@@ -31,7 +31,6 @@ export async function POST(req: NextRequest) {
   }
 
   const { _debugQrSessions } = await import("@/lib/qr-sessions");
-  console.log("[pair/exchange] token:", body.token, "sessions:", _debugQrSessions());
   const claim = claimQrSession(body.token);
   if (!claim) {
     return NextResponse.json(

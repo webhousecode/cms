@@ -55,6 +55,7 @@ export async function devCommand(args: { port?: number; cwd?: string }) {
   }
 
   serve({
+    hostname: '127.0.0.1', // no login on this API: not for the network
     fetch: cms.api.fetch,
     port,
   }, (info: { port: number }) => {

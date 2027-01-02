@@ -1,3 +1,4 @@
+import { secretsEqual } from "./lib/constant-time";
 import { NextRequest, NextResponse } from "next/server";
 import { jwtVerify, SignJWT } from "jose";
 import { parseSiteSlugPath } from "./lib/site-slug-routing";
@@ -156,6 +157,18 @@ const PUBLIC_PREFIXES = [
   "/_next/",
   "/favicon",
 ];
+
+/** True when the browser says the request was made by a page on another host. */
+function isForeignOrigin(request: NextRequest): boolean {
+  const origin = request.headers.get("origin");
+  if (!origin) return false; // not a browser cross-origin request
+  const hosts = [request.headers.get("x-forwarded-host"), request.headers.get("host"), request.nextUrl.host];
+  try {
+    return !hosts.includes(new URL(origin).host);
+  } catch {
+    return true; // "null" and other unparsable origins
+  }
+}
 
 /** Admin paths that name their own site or show only the user's own data. */
 function isPageMembershipExempt(pathname: string): boolean {
@@ -410,7 +423,7 @@ export async function proxy(request: NextRequest) {
   const serviceToken = request.headers.get("x-cms-service-token");
   if (serviceToken) {
     const secret = resolveJwtSecret();
-    if (serviceToken === secret) {
+    if (secretsEqual(serviceToken, secret)) {
       const jwt = await new SignJWT({
         sub: "service-token",
         email: "service@internal",
@@ -494,7 +507,7 @@ export async function proxy(request: NextRequest) {
   if (bearerToken) {
     // CMS_DEV_TOKEN — legacy dev convenience token
     const devToken = process.env.CMS_DEV_TOKEN;
-    if (devToken && bearerToken === devToken) {
+    if (devToken && secretsEqual(bearerToken, devToken)) {
       const jwt = await new SignJWT({ sub: "dev-token", email: "dev@localhost", name: "Dev Token", role: "admin" })
         .setProtectedHeader({ alg: "HS256" })
         .setExpirationTime("5m")
@@ -683,6 +696,11 @@ export async function proxy(request: NextRequest) {
     const lensReadOnly = payload.lens === true && payload.lensWrite !== true;
     if (lensReadOnly && ["POST", "PUT", "PATCH", "DELETE"].includes(request.method)) {
       return NextResponse.json({ error: (await proxyT(request))("system.proxy.lensReadOnly") }, { status: 403 });
+    }
+    // Security W41 NY-M5 — a cookie write must come from this host: sister subdomains count as
+    // "same site" for SameSite=Lax, so the cookie alone does not prove the admin sent it.
+    if (isApi && ["POST", "PUT", "PATCH", "DELETE"].includes(request.method) && isForeignOrigin(request)) {
+      return NextResponse.json({ error: (await proxyT(request))("system.auth.unauthorized") }, { status: 403 });
     }
     // Security W43 — membership on the site this /api/* request resolves to.
     if (isApi) {

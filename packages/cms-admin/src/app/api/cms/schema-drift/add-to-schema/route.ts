@@ -1,3 +1,4 @@
+import { readSiteConfig } from "@/lib/site-config";
 import { NextRequest, NextResponse } from "next/server";
 import { getAdminConfig } from "@/lib/cms";
 import { getActiveSitePaths } from "@/lib/site-paths";
@@ -36,6 +37,12 @@ export async function POST(req: NextRequest) {
   const t = await getServerTSafe();
   const role = await getSiteRole();
   if (!role || role === "viewer") {
+    return NextResponse.json({ error: t("errCms.shared.noWriteAccess") }, { status: 403 });
+  }
+
+  // Security W53 L13 — the same switch as /api/schema: with schema editing off, nothing writes the config.
+  const { schemaEditEnabled } = await readSiteConfig();
+  if (!schemaEditEnabled) {
     return NextResponse.json({ error: t("errCms.shared.noWriteAccess") }, { status: 403 });
   }
 

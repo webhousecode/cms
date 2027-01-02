@@ -1,3 +1,5 @@
+import { isBidConfigured } from "@/lib/bid-config";
+import { EmailTakenError } from "@/lib/auth";
 import { isTokenSession } from "@/lib/instance-admin";
 import { NextRequest, NextResponse } from "next/server";
 import { verifyToken, verifyPassword, updateUser, createToken, COOKIE_NAME, getUsers } from "@/lib/auth";
@@ -52,6 +54,11 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: t("errAdmin.profile.unsupportedLanguage") }, { status: 400 });
     }
 
+    // Security W53 M1 — with Broberg ID the address comes from there; it is not edited here.
+    if (email && isBidConfigured() && email.toLowerCase().trim() !== payload.email.toLowerCase()) {
+      return NextResponse.json({ error: t("errAdmin.profile.emailManaged") }, { status: 400 });
+    }
+
     // Password change requires current password verification
     if (newPassword) {
       if (!currentPassword) {
@@ -90,6 +97,9 @@ export async function POST(request: NextRequest) {
     });
     return response;
   } catch (err) {
+    if (err instanceof EmailTakenError) {
+      return NextResponse.json({ error: t("errAdmin.profile.emailTaken") }, { status: 400 });
+    }
     console.error("[profile] save error:", err);
     return NextResponse.json(
       { error: err instanceof Error ? err.message : t("errAdmin.common.internalError") },

@@ -6,7 +6,7 @@
  */
 import { NextRequest, NextResponse } from "next/server";
 import { listWorkflows, createWorkflow } from "@/lib/agent-workflows";
-import { denyViewers } from "@/lib/require-role";
+import { requirePermission } from "@/lib/permissions";
 import { getServerTSafe } from "@/i18n/server";
 
 export async function GET() {
@@ -22,7 +22,7 @@ export async function GET() {
 
 export async function POST(request: NextRequest) {
   const t = await getServerTSafe();
-  const denied = await denyViewers();
+  const denied = await requirePermission("agents.manage");
   if (denied) return denied;
 
   const body = (await request.json().catch(() => null)) as {

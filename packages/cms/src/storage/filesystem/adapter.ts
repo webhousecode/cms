@@ -197,12 +197,12 @@ export class FilesystemStorageAdapter implements StorageAdapter {
     if (input.publishAt === null) delete (updated as any).publishAt;
     if (input.unpublishAt === null) delete (updated as any).unpublishAt;
 
-    if (input.slug && input.slug !== existing.slug) {
-      unlinkSync(this.documentPath(collection, existing.slug));
-      updated.slug = input.slug;
-    }
+    // Write first, then remove the old file: a refused new slug must not cost the document.
+    const renamedFrom = input.slug && input.slug !== existing.slug ? existing.slug : null;
+    if (renamedFrom) updated.slug = input.slug!;
 
     writeFileSync(this.documentPath(collection, updated.slug), JSON.stringify(updated, null, 2), 'utf-8');
+    if (renamedFrom) unlinkSync(this.documentPath(collection, renamedFrom));
     return updated;
   }
 

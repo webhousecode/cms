@@ -1,3 +1,4 @@
+import { denyViewers } from "@/lib/require-role";
 import { NextRequest, NextResponse } from "next/server";
 import { getActiveSitePaths } from "@/lib/site-paths";
 import { createServer, type Server } from "node:http";
@@ -53,6 +54,7 @@ async function findFreePort(): Promise<number> {
 }
 
 export async function POST(req: NextRequest) {
+  const refused = await denyViewers(); if (refused) return refused;
   const t = await getServerTSafe();
   const sitePaths = await getActiveSitePaths();
   const distDir = path.join(sitePaths.projectDir, "dist");

@@ -13,7 +13,8 @@ import { existsSync, readFileSync, writeFileSync, mkdirSync, readdirSync, statSy
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { loadRegistry, addSite, type SiteEntry } from "./site-registry";
-import { SECRET_FIELDS, BEAM_REDACTED, EXCLUDED_DATA_DIRS } from "./beam/types";
+import { EXCLUDED_DATA_DIRS } from "./beam/types";
+import { redactDataFile } from "./beam/redact";
 
 const EXCLUDED_DATA_FILES = new Set([
   "backups",          // too large
@@ -165,24 +166,14 @@ export async function cloneSite(options: CloneOptions): Promise<CloneResult> {
   // ── 4. Strip secrets + reset deploy/preview state in _data ──
   const targetDataDir = path.join(targetDir, "_data");
   if (existsSync(targetDataDir)) {
-    for (const [filename, fields] of Object.entries(SECRET_FIELDS)) {
-      const filePath = path.join(targetDataDir, filename);
-      if (!existsSync(filePath)) continue;
-      try {
-        const obj = JSON.parse(readFileSync(filePath, "utf-8"));
-        for (const field of fields) {
-          if (Array.isArray(obj[field])) {
-            for (const item of obj[field] as Record<string, unknown>[]) {
-              if (typeof item === "object" && item && field in item && item[field]) {
-                item[field] = BEAM_REDACTED;
-              }
-            }
-          } else if (field in obj && obj[field] && obj[field] !== "") {
-            obj[field] = BEAM_REDACTED;
-          }
-        }
-        writeFileSync(filePath, JSON.stringify(obj, null, 2));
-      } catch { /* not JSON, skip */ }
+    // Security W53 L14 — the same rule as a beam export: credential files are dropped, named secrets redacted.
+    for (const entry of readdirSync(targetDataDir)) {
+      const filePath = path.join(targetDataDir, entry);
+      if (!statSync(filePath).isFile()) continue;
+      const original = readFileSync(filePath, "utf-8");
+      const result = redactDataFile(entry, original);
+      if (!result.include) rmSync(filePath, { force: true });
+      else if (result.content !== original) writeFileSync(filePath, result.content);
     }
 
     // Reset deploy + preview state so the clone doesn't accidentally

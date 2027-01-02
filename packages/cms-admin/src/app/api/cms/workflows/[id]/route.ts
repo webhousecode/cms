@@ -7,7 +7,7 @@
  */
 import { NextRequest, NextResponse } from "next/server";
 import { getWorkflow, updateWorkflow, deleteWorkflow } from "@/lib/agent-workflows";
-import { denyViewers } from "@/lib/require-role";
+import { requirePermission } from "@/lib/permissions";
 import { getServerTSafe } from "@/i18n/server";
 
 export async function GET(
@@ -26,7 +26,7 @@ export async function PUT(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const t = await getServerTSafe();
-  const denied = await denyViewers();
+  const denied = await requirePermission("agents.manage");
   if (denied) return denied;
   const { id } = await params;
   try {
@@ -63,7 +63,7 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const t = await getServerTSafe();
-  const denied = await denyViewers();
+  const denied = await requirePermission("agents.manage");
   if (denied) return denied;
   const { id } = await params;
   try {

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAgent, createAgent } from "@/lib/agents";
-import { denyViewers } from "@/lib/require-role";
+import { requirePermission } from "@/lib/permissions";
 import { getServerTSafe } from "@/i18n/server";
 
 export async function POST(
@@ -8,7 +8,7 @@ export async function POST(
   { params }: { params: Promise<{ id: string }> }
 ) {
   const t = await getServerTSafe();
-  const denied = await denyViewers(); if (denied) return denied;
+  const denied = await requirePermission("agents.manage"); if (denied) return denied;
   const { id } = await params;
   const original = await getAgent(id);
   if (!original) return NextResponse.json({ error: t("errCms.agents.notFound") }, { status: 404 });

@@ -14,6 +14,7 @@ export type ProgressEvent =
 
 /** GET /api/check-links — streams NDJSON progress events */
 export async function GET() {
+  const refused = await denyViewers(); if (refused) return refused;
   const encoder = new TextEncoder();
   const line = (obj: ProgressEvent) => encoder.encode(JSON.stringify(obj) + "\n");
 

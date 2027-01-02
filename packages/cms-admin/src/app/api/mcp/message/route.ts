@@ -6,7 +6,8 @@ import { getTransportSession, checkRateLimit } from "@webhouse/cms-mcp-client";
 export const dynamic = "force-dynamic";
 
 export async function POST(request: NextRequest) {
-  const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
+  // Security W53 L5 — fly-client-ip is set by Fly; x-forwarded-for is the sender's to write.
+  const ip = request.headers.get("fly-client-ip") ?? request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
   const limit = checkRateLimit(ip);
   if (!limit.allowed) {
     return NextResponse.json({ error: limit.reason }, { status: 429 });

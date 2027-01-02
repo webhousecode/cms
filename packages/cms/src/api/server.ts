@@ -13,7 +13,8 @@ export function createApiServer(config: CmsConfig, storage: StorageAdapter): Hon
   const prefix = config.api?.prefix ?? '/api';
   const content = new ContentService(storage, config);
 
-  app.use('*', cors());
+  // Security W53 M12 — `cms dev` has no login: only pages served from this machine may call it.
+  app.use('*', cors({ origin: (origin) => (/^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(origin) ? origin : null) }));
   app.use('*', logger());
 
   app.route(`${prefix}/content`, createContentRoutes(content));

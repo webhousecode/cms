@@ -17,6 +17,8 @@ import { isBidConfigured } from "./bid-config";
 import { BRAND_PACKS, type BrandPack } from "./brand";
 import { getT } from "@/i18n/locale";
 export { requestHost } from "./brand";
+import { safeReturnTo } from "./safe-return";
+export { safeReturnTo };
 export { isBidConfigured, BID_ID_TOKEN_COOKIE } from "./bid-config";
 
 export const BID_FLOW_COOKIE = "cms-bid-flow";
@@ -91,27 +93,6 @@ export function getBid(host?: string | null): { config: SsoConfig; sso: SsoClien
     _bid.set(redirectUri, entry);
   }
   return entry;
-}
-
-
-/**
- * Where to land after login. Parsed with the URL parser — twice — rather than
- * screened for "dangerous" characters: a character list is always one trick
- * behind. Only a path on this admin survives; anything else becomes /admin.
- */
-export function safeReturnTo(raw: string | null | undefined): string {
-  if (!raw) return "/admin";
-  const base = "https://cms.invalid";
-  try {
-    const first = new URL(raw, base);
-    if (first.origin !== base) return "/admin";
-    const path = first.pathname + first.search;
-    const second = new URL(path, base);
-    if (second.origin !== base || second.pathname !== first.pathname) return "/admin";
-    return path === "/admin" || path.startsWith("/admin/") || path.startsWith("/admin?") ? path : "/admin";
-  } catch {
-    return "/admin";
-  }
 }
 
 /**

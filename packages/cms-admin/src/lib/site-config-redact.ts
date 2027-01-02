@@ -14,7 +14,7 @@ const SECRET_FIELDS = [
 const SECRET_NAME = /(api_?key|token|secret|password|username|accesskeyid)$/i;
 /** Security W43 H3 — webhook lists carry {url, secret}, and a Discord/Slack
  *  URL IS the credential; schedulerWebhookUrl the same. Any *Webhooks/*WebhookUrl. */
-const WEBHOOK_NAME = /(webhooks|webhookurl)$/i;
+const WEBHOOK_NAME = /(webhooks|webhookurl|hookurl)$/i;
 /**
  * Security W45 H1 — the ONE answer to "is this site-config key a secret?".
  * The editor view (below) and the beam export both use it, so a key added next

@@ -514,6 +514,11 @@ export async function DELETE(req: NextRequest, { params }: Ctx) {
     const missing = await collectionMissing(collection, {});
     if (missing) return missing;
     const permanent = req.nextUrl.searchParams.get("permanent") === "true";
+    // Security W53 — deleting for good is the trash permission's, not the ordinary delete's.
+    if (permanent) {
+      const denied = await requirePermission("content.trash.empty");
+      if (denied) return denied;
+    }
     const cms = await getAdminCms();
     const doc = await cms.content.findBySlug(collection, slug);
     if (!doc) return NextResponse.json({ error: t("errCms.shared.notFound") }, { status: 404 });

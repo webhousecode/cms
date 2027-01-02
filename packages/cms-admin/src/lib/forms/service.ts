@@ -138,7 +138,9 @@ export class FormService {
     const headers = ["id", "status", "createdAt", "readAt", ...dataKeys];
 
     const escape = (v: unknown) => {
-      const s = v == null ? "" : String(v);
+      const raw = v == null ? "" : String(v);
+      // Security W53 L9 — a visitor's text must not run as a formula when the export is opened.
+      const s = /^[=+\-@\t\r]/.test(raw) && typeof v === "string" ? `'${raw}` : raw;
       return s.includes(",") || s.includes('"') || s.includes("\n")
         ? `"${s.replace(/"/g, '""')}"`
         : s;

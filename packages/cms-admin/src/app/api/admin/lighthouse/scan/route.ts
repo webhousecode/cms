@@ -4,6 +4,7 @@
  * Body: { url?: string }
  * Returns: { mobile: LighthouseResult, desktop: LighthouseResult }
  */
+import { denyViewers } from "@/lib/require-role";
 import { NextRequest, NextResponse } from "next/server";
 import { runAudit } from "@/lib/lighthouse/runner";
 import { readSiteConfig } from "@/lib/site-config";
@@ -12,6 +13,7 @@ import { getServerTSafe } from "@/i18n/server";
 
 export async function POST(request: NextRequest) {
   const t = await getServerTSafe();
+  const refused = await denyViewers(); if (refused) return refused;
   const capDenied = await requireCapability("quality"); if (capDenied) return capDenied;
   try {
     const body = await request.json().catch(() => ({}));

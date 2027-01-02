@@ -189,6 +189,13 @@ export async function createToken(user: User): Promise<string> {
     .sign(getJwtSecret());
 }
 
+export class EmailTakenError extends Error {
+  constructor() {
+    super("Email address is not available"); // i18n-ignore: internal guard; the route answers with its own translated text
+    this.name = "EmailTakenError";
+  }
+}
+
 export async function updateUser(
   id: string,
   patch: { name?: string; email?: string; password?: string; zoom?: number; role?: UserRole; lastActiveOrg?: string; lastActiveSite?: string; showLogoIcon?: boolean; showCloseAllTabs?: boolean; uiLocale?: string | null },
@@ -204,6 +211,11 @@ export async function updateUser(
   if (idx === -1) throw new Error((await serverT())("system.auth.userNotFound"));
 
   const user = { ...users[idx]! };
+  // Security W53 M1 — an address is an identity: taking another user's would lock them out.
+  const wanted = patch.email?.toLowerCase().trim();
+  if (wanted && users.some((u, i) => i !== idx && u.email.toLowerCase() === wanted)) {
+    throw new EmailTakenError();
+  }
   if (patch.name) user.name = patch.name.trim();
   if (patch.email) user.email = patch.email.toLowerCase().trim();
   if (patch.password) user.passwordHash = await bcrypt.hash(patch.password, 12);
