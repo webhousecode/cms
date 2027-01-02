@@ -82,7 +82,7 @@ async function dispatchPush(event: DeployEvent): Promise<void> {
       orgId: event.orgId,
       ...(event.sha && { sha: event.sha }),
     },
-  });
+  }, { orgId: event.orgId, siteId: event.siteId });
 }
 
 /** Diagnostic: how many open connections per site. */

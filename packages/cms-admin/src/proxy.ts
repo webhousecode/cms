@@ -469,7 +469,8 @@ export async function proxy(request: NextRequest) {
   // COOKIE reached qr/approve, passkey/register, totp enroll/delete: enough to
   // add a passkey or strip 2FA from the account. It may read /api/auth/me
   // (its allowlist) and nothing else under /api/auth/.
-  if (isPublicPrefix && pathname.startsWith("/api/auth/") && pathname !== "/api/auth/me") {
+  const actingDoor = ["/api/admin/invitations/", "/api/publish-scheduled", "/api/beam/"].some((d) => pathname.startsWith(d));
+  if (isPublicPrefix && (pathname.startsWith("/api/auth/") || actingDoor) && pathname !== "/api/auth/me") {
     const sessionCookie = request.cookies.get(COOKIE_NAME)?.value;
     if (sessionCookie) {
       try {

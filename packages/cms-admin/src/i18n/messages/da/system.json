@@ -50,6 +50,7 @@
     "userNotFound": "Brugeren blev ikke fundet",
     "lastAdminDelete": "Den sidste administrator kan ikke slettes",
     "noPendingTotp": "Ingen igangværende TOTP-opsætning",
+    "totpAlreadyEnabled": "To-trins-login er allerede slået til — slå det fra først",
     "invalidCode": "Ugyldig kode",
     "totpNotEnabled": "TOTP er ikke slået til",
     "noPendingPasskey": "Ingen igangværende passkey-registrering",

@@ -25,6 +25,16 @@ describe("authenticator codes", () => {
   });
 });
 
+describe("authenticator replacement", () => {
+  it("refuses a new enrollment while one is active", async () => {
+    const auth = await import("../auth");
+    vi.spyOn(auth, "getUserById").mockResolvedValue({ id: "u", email: "a@example.com", totp: { secret: "x" } } as never);
+    const { startEnrollment } = await import("../totp");
+    await expect(startEnrollment("u")).rejects.toThrow("already on");
+    expect(h.saved).toHaveLength(0);
+  });
+});
+
 describe("beam tokens", () => {
   it("keeps only a fingerprint on disk, owner-only, and still accepts the token once", async () => {
     const { generateBeamToken, validateAndConsumeBeamToken } = await import("../beam/tokens");

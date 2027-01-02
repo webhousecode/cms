@@ -497,7 +497,7 @@ export const TOOL_SCOPES: Record<AdminToolName, string[]> = {
   export_all:            ["read"],
   // Read
   list_drafts:           ["read"],
-  get_version_history:   ["read"],
+  get_version_history:   ["write"], // old versions include what was never published (D-c353e2)
   get_site_config:       ["read"],
   list_media:            ["read"],
   search_media:          ["read"],

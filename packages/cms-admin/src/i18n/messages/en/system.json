@@ -50,6 +50,7 @@
     "userNotFound": "User not found",
     "lastAdminDelete": "Cannot delete the last admin",
     "noPendingTotp": "No pending TOTP enrollment",
+    "totpAlreadyEnabled": "Two-factor login is already on — turn it off first",
     "invalidCode": "Invalid code",
     "totpNotEnabled": "TOTP not enabled",
     "noPendingPasskey": "No pending registration challenge",

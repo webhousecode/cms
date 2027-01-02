@@ -7,6 +7,8 @@
  * real rule left every test green. Caught in review; the fix is that the real
  * function is now importable and the test drives IT.
  */
+import { guardedFetch } from "./public-fetch";
+
 export type ProbeVerdict = {
   status: "ok" | "broken" | "redirect" | "error";
   httpStatus?: number;
@@ -60,7 +62,13 @@ async function once(url: string, method: "HEAD" | "GET", redirect: RequestRedire
   }
 }
 
-export async function probeUrl(url: string, fetchImpl: typeof fetch = fetch): Promise<ProbeVerdict> {
+/** Addresses in content are the editor's choice: public only in production. */
+const publicOnly = ((url: string, init: RequestInit) => guardedFetch(url, {
+  method: init.method as "HEAD" | "GET", headers: init.headers as Record<string, string>,
+  redirect: init.redirect === "manual" ? "manual" : undefined, timeoutMs: TIMEOUT_MS,
+})) as typeof fetch;
+
+export async function probeUrl(url: string, fetchImpl: typeof fetch = publicOnly): Promise<ProbeVerdict> {
   let attempt = await once(url, "HEAD", "manual", fetchImpl);
   if (!attempt.res) attempt = await once(url, "GET", "manual", fetchImpl);
   if (!attempt.res) return { status: "error", error: attempt.cause };

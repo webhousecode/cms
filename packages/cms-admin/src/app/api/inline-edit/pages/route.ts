@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { guardedFetch } from "@/lib/public-fetch";
 import { getAdminCms, getAdminConfig } from "@/lib/cms";
 import { getSiteRole } from "@/lib/require-role";
 import { hasPermission, ROLE_PERMISSIONS } from "@/lib/permissions";
@@ -73,9 +74,9 @@ export async function GET() {
 
   let locs: string[];
   try {
-    const res = await fetch(`${base}/sitemap.xml`, {
+    const res = await guardedFetch(`${base}/sitemap.xml`, {
       headers: { accept: "application/xml,text/xml" },
-      signal: AbortSignal.timeout(10_000),
+      timeoutMs: 10_000,
     });
     if (!res.ok) throw new Error(`sitemap ${res.status}`); // i18n-ignore: internal exception, caught and replaced by a translated message
     locs = parseSitemapLocs(await res.text());

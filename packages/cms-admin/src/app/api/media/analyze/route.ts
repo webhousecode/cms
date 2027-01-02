@@ -17,6 +17,10 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: t("errApi.common.filenameRequired") }, { status: 400 });
     }
 
+    if ([filename, folder].some((p) => String(p).split(/[/\\]/).includes(".."))) {
+      return NextResponse.json({ error: t("errApi.common.fileNotFound") }, { status: 404 });
+    }
+
     const ext = filename.toLowerCase().split(".").pop() ?? "";
     const isVideo = VIDEO_EXTS.has(ext);
 

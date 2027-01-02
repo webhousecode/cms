@@ -1,7 +1,7 @@
 import { authAttemptLimited, clientIp, tooManyAttempts } from "@/lib/auth-rate-limit";
 import { NextRequest, NextResponse } from "next/server";
 import { SignJWT } from "jose";
-import { verifyPassword, createToken, getUsers, COOKIE_NAME } from "@/lib/auth";
+import { verifyPassword, createToken, COOKIE_NAME } from "@/lib/auth";
 import { resolveJwtSecret } from "@/lib/dev-jwt-secret";
 import { legacyLoginAllowed, legacyLoginRefused } from "@/lib/bid";
 import { getServerTSafe } from "@/i18n/server";
@@ -34,12 +34,7 @@ export async function POST(request: NextRequest) {
 
     const user = await verifyPassword(email, password);
     if (!user) {
-      // Check if the user exists but has no password (GitHub-only account)
-      const users = await getUsers();
-      const exists = users.find((u) => u.email.toLowerCase() === email.toLowerCase());
-      if (exists && !exists.passwordHash) {
-        return NextResponse.json({ error: t("errApi.authLogin.useGithub") }, { status: 401 });
-      }
+      // One answer for every failure: a special one would say which addresses have accounts.
       try {
         const { logLoginFailed, hashIp } = await import("@/lib/event-log");
         const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? null;

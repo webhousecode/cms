@@ -242,12 +242,14 @@ export async function sendPushNotification(
 }
 
 /**
- * Broadcast a push notification to ALL users with registered tokens.
- * Each user's topic preferences are respected individually.
- * Used by webhook events (deploy, agent, etc.) to notify the team.
+ * Push to the people of one site (its members and the instance admins). Each user's topic
+ * preferences are respected. With several tenants and no known site, only instance admins get it.
  */
-export async function broadcastPush(payload: PushPayload): Promise<void> {
-  const userIds = await getAllUserIdsWithTokens();
+export async function broadcastPush(
+  payload: PushPayload,
+  site: { orgId?: string | null; siteId?: string | null },
+): Promise<void> {
+  const userIds = await recipientsFor(site, await getAllUserIdsWithTokens());
   await Promise.all(
     userIds.map((uid) =>
       sendPushNotification(uid, payload).catch((err) => {
@@ -255,6 +257,26 @@ export async function broadcastPush(payload: PushPayload): Promise<void> {
       }),
     ),
   );
+}
+
+export async function recipientsFor(
+  site: { orgId?: string | null; siteId?: string | null },
+  userIds: string[],
+): Promise<string[]> {
+  const { loadRegistry } = await import("./site-registry");
+  if (!(await loadRegistry())) return userIds; // single-site mode — one tenant
+  const { getUsers } = await import("./auth");
+  const { isInstanceAdminUser } = await import("./instance-admin");
+  const users = await getUsers();
+  const members = new Set<string>();
+  if (site.orgId && site.siteId) {
+    const { getTeamMembersForSite } = await import("./team");
+    for (const m of await getTeamMembersForSite(site.orgId, site.siteId)) members.add(m.userId);
+  }
+  return userIds.filter((id) => {
+    const user = users.find((u) => u.id === id);
+    return members.has(id) || (!!user && isInstanceAdminUser({ sub: id, role: user.role }, users));
+  });
 }
 
 export type { TopicKey } from "./push-store";

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { secretsEqual } from "@/lib/constant-time";
 import { runLinkCheck, type LinkResult } from "@/lib/link-check-runner";
 import { writeLinkCheckResult } from "@/lib/link-check-store";
 import { denyViewers } from "@/lib/require-role";
@@ -58,7 +59,7 @@ export async function POST(request: NextRequest) {
   if (!cronSecret) {
     return NextResponse.json({ error: t("errApi.checkLinks.cronSecretMissing") }, { status: 503 });
   }
-  if (request.headers.get("authorization") !== `Bearer ${cronSecret}`) {
+  if (!secretsEqual(request.headers.get("authorization") ?? "", `Bearer ${cronSecret}`)) {
     return NextResponse.json({ error: t("errApi.common.unauthorized") }, { status: 401 });
   }
 

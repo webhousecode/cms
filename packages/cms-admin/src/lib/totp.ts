@@ -70,6 +70,9 @@ export async function startEnrollment(userId: string): Promise<EnrollStartResult
   const user = await getUserById(userId);
   if (!user) throw new Error((await serverT())("system.auth.userNotFound"));
 
+  // Replacing an active authenticator goes through «disable», which asks for a code.
+  if (user.totp) throw new Error((await serverT())("system.auth.totpAlreadyEnabled"));
+
   const secret = new OTPAuth.Secret({ size: 20 }).base32;
   const totp = buildTotp(secret, user.email);
   const otpauthUri = totp.toString();

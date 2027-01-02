@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireInstanceAdmin } from "@/lib/instance-admin";
 import { execFileSync } from "child_process";
-import { denyViewers } from "@/lib/require-role";
 import { getServerTSafe } from "@/i18n/server";
 
 /**
@@ -55,7 +55,7 @@ export async function GET() {
 export async function POST(req: NextRequest) {
   const t = await getServerTSafe();
   if (!isDev()) return NextResponse.json({ error: t("errAdmin.pm2.notInProduction") }, { status: 404 });
-  const denied = await denyViewers(); if (denied) return denied;
+  const denied = await requireInstanceAdmin(); if (denied) return denied;
 
   const body = (await req.json().catch(() => ({}))) as { name?: string; action?: "start" | "stop" | "restart" };
   if (!body.name || !body.action) {

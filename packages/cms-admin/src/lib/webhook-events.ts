@@ -208,7 +208,7 @@ export async function fireAgentEvent(
       topic: "agent_completed",
       url: details?.linkUrl,
       badge: 1,
-    }).catch(() => {});
+    }, { orgId: src.orgId, siteId: src.siteId }).catch(() => {});
   }
 }
 
@@ -253,7 +253,7 @@ export async function fireDeployEvent(
       topic: action === "failed" ? "build_failed" : "build_succeeded",
       url: linkUrl,
       badge: 1,
-    }).catch(() => {});
+    }, { orgId: src.orgId, siteId: src.siteId }).catch(() => {});
   }
 }
 
