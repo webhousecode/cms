@@ -26,7 +26,8 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ key
   // scheduling the refresh — the answer would be shown instantly, for ever, and
   // never get newer. The change that made it fast would have quietly made it
   // permanently wrong.
-  if (!result.cached || result.stale) {
+  // A viewer reads the cached answer but never starts a paid AI run.
+  if ((!result.cached || result.stale) && session.siteRole !== "viewer") {
     const site = await getActiveSiteEntry().catch(() => null);
     if (site?.id) scheduleLazyRegen(key, site.id);
   }

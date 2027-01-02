@@ -43,6 +43,9 @@ export async function POST(req: NextRequest) {
   const session = await getSessionWithSiteRole();
   if (!session) return NextResponse.json({ error: t("errAdmin.common.notAuthenticated") }, { status: 401 });
 
+  // Viewers write nothing, the audit feed included; their browser is answered quietly.
+  if (session.siteRole === "viewer") return NextResponse.json({ ok: true, received: 0 });
+
   try {
     const body = await req.json() as {
       events: Array<{

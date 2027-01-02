@@ -4,6 +4,7 @@
  * Supports: Vercel, Netlify, Fly.io, Cloudflare Pages, GitHub Pages, Custom webhook.
  * Deploy history stored in _data/deploy-log.json.
  */
+import { guardedFetch } from "./public-fetch";
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { existsSync, readdirSync, statSync, readFileSync, rmSync, mkdirSync, writeFileSync, cpSync } from "node:fs";
 import path from "node:path";
@@ -761,7 +762,7 @@ async function postHook(url: string, token?: string): Promise<void> {
   const isGitHubDispatch = url.includes("api.github.com") && url.includes("/dispatches");
   const body = isGitHubDispatch ? JSON.stringify({ ref: "main", inputs: { reason: "CMS deploy" } }) : undefined; // i18n-ignore: workflow_dispatch input sent to GitHub
 
-  const res = await fetch(url, { method: "POST", headers, body, signal: AbortSignal.timeout(15000) });
+  const res = await guardedFetch(url, { method: "POST", headers, body, timeoutMs: 15000 });
   if (!res.ok) {
     const text = await res.text().catch(() => "");
     throw new Error(t("deployText.deployService.hookFailed", { status: res.status, body: text.slice(0, 200) }));

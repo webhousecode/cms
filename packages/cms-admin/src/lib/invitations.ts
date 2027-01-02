@@ -1,4 +1,5 @@
 import fs from "fs/promises";
+import { secretsEqual } from "./constant-time";
 import path from "path";
 import type { UserRole } from "./auth";
 import { getActiveSitePaths } from "./site-paths";
@@ -103,7 +104,7 @@ export async function validateToken(token: string): Promise<Invitation | null> {
   // 1. Try active site first (fast path for admin users testing)
   try {
     const invitations = await readInvitations();
-    const inv = invitations.find((i) => i.token === token && !i.acceptedAt && new Date(i.expiresAt) > new Date());
+    const inv = invitations.find((i) => secretsEqual(i.token, token) && !i.acceptedAt && new Date(i.expiresAt) > new Date());
     if (inv) return inv;
   } catch { /* ignore */ }
 
@@ -112,7 +113,7 @@ export async function validateToken(token: string): Promise<Invitation | null> {
   for (const dataDir of allPaths) {
     const filePath = path.join(dataDir, "invitations.json");
     const invitations = await readInvitations(filePath);
-    const inv = invitations.find((i) => i.token === token && !i.acceptedAt && new Date(i.expiresAt) > new Date());
+    const inv = invitations.find((i) => secretsEqual(i.token, token) && !i.acceptedAt && new Date(i.expiresAt) > new Date());
     if (inv) {
       // Ensure siteDataDir is set for accept to use
       if (!inv.siteDataDir) inv.siteDataDir = dataDir;
@@ -130,7 +131,7 @@ export async function markAccepted(token: string, siteDataDir?: string): Promise
   if (siteDataDir) {
     const filePath = path.join(siteDataDir, "invitations.json");
     const invitations = await readInvitations(filePath);
-    const idx = invitations.findIndex((inv) => inv.token === token);
+    const idx = invitations.findIndex((inv) => secretsEqual(inv.token, token));
     if (idx !== -1) {
       invitations[idx] = { ...invitations[idx]!, acceptedAt: new Date().toISOString() };
       await writeInvitations(invitations, filePath);
@@ -143,7 +144,7 @@ export async function markAccepted(token: string, siteDataDir?: string): Promise
   for (const dataDir of allPaths) {
     const filePath = path.join(dataDir, "invitations.json");
     const invitations = await readInvitations(filePath);
-    const idx = invitations.findIndex((inv) => inv.token === token);
+    const idx = invitations.findIndex((inv) => secretsEqual(inv.token, token));
     if (idx !== -1) {
       invitations[idx] = { ...invitations[idx]!, acceptedAt: new Date().toISOString() };
       await writeInvitations(invitations, filePath);

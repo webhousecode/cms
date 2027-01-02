@@ -18,6 +18,7 @@
  * The user wants their save to feel snappy; the retries exist to make
  * eventual delivery reliable, not to block the editor UI.
  */
+import { guardedFetch } from "./public-fetch";
 import crypto from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
@@ -98,7 +99,10 @@ interface AttemptOptions {
 
 async function attemptRevalidation(opts: AttemptOptions): Promise<RevalidationResult> {
   const start = Date.now();
-  const fetchFn = opts.fetchImpl ?? fetch;
+  // The address is the site's own choice: public only in production.
+  const fetchFn = opts.fetchImpl ?? ((url: string, init: RequestInit) => guardedFetch(url, {
+    method: "POST", headers: init.headers as Record<string, string>, body: init.body as string, timeoutMs: opts.timeoutMs,
+  }));
   try {
     const res = await fetchFn(opts.url, {
       method: "POST",

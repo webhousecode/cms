@@ -1,4 +1,5 @@
 import fs from "fs/promises";
+import { secretsEqual } from "./constant-time";
 import path from "path";
 import crypto from "crypto";
 import { getActiveSitePaths } from "./site-paths";
@@ -415,7 +416,7 @@ export async function validateCalendarToken(token: string): Promise<boolean> {
     if (!config.calendarSecret) return false;
     const { getTeamMembers } = await import("./team");
     const members = await getTeamMembers();
-    return members.some((m) => generateCalendarToken(config.calendarSecret, m.userId) === token);
+    return members.some((m) => secretsEqual(generateCalendarToken(config.calendarSecret, m.userId), token));
   } catch (err) {
     console.error("[calendar] token validation error:", err);
     return false;
@@ -460,7 +461,7 @@ export async function validateCalendarTokenForSite(token: string, orgId: string,
     if (!config?.calendarSecret) return false;
     const { getTeamMembersForSite } = await import("./team");
     const members = await getTeamMembersForSite(orgId, siteId);
-    return members.some((m) => generateCalendarToken(config.calendarSecret, m.userId) === token);
+    return members.some((m) => secretsEqual(generateCalendarToken(config.calendarSecret, m.userId), token));
   } catch (err) {
     console.error("[calendar] token validation error:", err);
     return false;

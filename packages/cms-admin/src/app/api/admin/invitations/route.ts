@@ -64,7 +64,9 @@ export async function POST(request: NextRequest) {
     const headerStore = await headers();
     const host = headerStore.get("host") ?? "localhost:3010";
     const protocol = host.startsWith("localhost") ? "http" : "https";
-    const inviteUrl = `${protocol}://${host}/admin/invite/${invitation.token}`; // i18n-ignore: URL
+    // The configured address wins: the Host header is the caller's to write.
+    const base = process.env.NEXTAUTH_URL?.replace(/\/$/, "") || `${protocol}://${host}`; // i18n-ignore: URL
+    const inviteUrl = `${base}/admin/invite/${invitation.token}`; // i18n-ignore: URL
 
     // Try to send email — non-blocking, invite still works via copy-link
     let emailSent = false;

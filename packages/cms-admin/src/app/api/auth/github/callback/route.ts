@@ -2,7 +2,7 @@ import { requirePermission } from "@/lib/permissions";
 import type { NextRequest } from "next/server";
 import { redirectTo } from "@/lib/redirect";
 import { getActiveSitePaths } from "@/lib/site-paths";
-import { getUsers, createUser, createToken, updateUser, COOKIE_NAME } from "@/lib/auth";
+import { getUsers, createUser, createToken, saveUser, COOKIE_NAME } from "@/lib/auth";
 import { isBidConfigured, legacyLoginAllowed } from "@/lib/bid";
 import fs from "fs/promises";
 import path from "path";
@@ -97,16 +97,9 @@ export async function GET(request: NextRequest) {
     if (user) {
       // Existing user — link GitHub if not already linked
       if (!user.githubUsername) {
-        await updateUser(user.id, {} as Record<string, never>).catch(() => {});
-        // Manually patch githubUsername since updateUser doesn't support it yet
-        const allUsers = await getUsers();
-        const idx = allUsers.findIndex((u) => u.id === user!.id);
-        if (idx !== -1) {
-          allUsers[idx] = { ...allUsers[idx]!, githubUsername: ghUser.login, source: allUsers[idx]!.source ?? "local" };
-          const filePath = await getUsersFilePath();
-          await fs.writeFile(filePath, JSON.stringify(allUsers, null, 2));
-          user = allUsers[idx]!;
-        }
+        // Through the store that auth reads — a second writer of users.json drifted to another file.
+        user = { ...user, githubUsername: ghUser.login, source: user.source ?? "local" };
+        await saveUser(user);
       }
     } else {
       // JIT provisioning — auto-create on first GitHub login
@@ -183,16 +176,4 @@ export async function GET(request: NextRequest) {
   response.cookies.delete("github-oauth-state");
 
   return response;
-}
-
-// Helper to get users file path (matches auth.ts)
-async function getUsersFilePath(): Promise<string> {
-  const configPath = process.env.CMS_CONFIG_PATH;
-  if (configPath) {
-    const dataDir = path.join(path.dirname(path.resolve(configPath)), "_data");
-    await fs.mkdir(dataDir, { recursive: true });
-    return path.join(dataDir, "users.json");
-  }
-  const { dataDir } = await getActiveSitePaths();
-  return path.join(dataDir, "users.json");
 }

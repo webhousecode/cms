@@ -20,7 +20,7 @@
 # Secrets
 **/.env
 **/.env.local
-**/.env.*.local
+**/.env.*
 
 # Source-control / dev tooling
 .git

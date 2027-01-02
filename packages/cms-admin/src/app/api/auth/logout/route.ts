@@ -33,6 +33,8 @@ export async function POST(_req: NextRequest) {
   return clear(NextResponse.json({ ok: true, redirect: logoutTarget() }));
 }
 
-export async function GET(_req: NextRequest) {
+export async function GET(req: NextRequest) {
+  // A link or image on a foreign site must not sign the user out.
+  if (req.headers.get("sec-fetch-site") === "cross-site") return redirectTo("/admin");
   return clear(redirectTo(logoutTarget()));
 }
