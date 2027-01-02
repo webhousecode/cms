@@ -42,6 +42,8 @@ export interface QrSession {
 }
 
 const TTL_MS = 15 * 60 * 1000;
+/** A code shown on a login screen is scanned right away; mobile pairing keeps the longer default. */
+export const LOGIN_QR_TTL_MS = 5 * 60 * 1000;
 
 // Persist to disk in dev so Turbopack hot-reloads don't wipe sessions.
 const SESSIONS_FILE = path.join(os.tmpdir(), "wh-cms-qr-sessions.json");
@@ -78,14 +80,14 @@ function sweep() {
   }
 }
 
-export function createQrSession(userAgent?: string): QrSession {
+export function createQrSession(userAgent?: string, ttlMs = TTL_MS): QrSession {
   sweep();
   const id = crypto.randomBytes(24).toString("base64url");
   const now = Date.now();
   const session: QrSession = {
     id,
     createdAt: now,
-    expiresAt: now + TTL_MS,
+    expiresAt: now + ttlMs,
     status: "pending",
     userAgent,
   };

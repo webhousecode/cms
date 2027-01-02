@@ -14,9 +14,10 @@
  * not site-level. Storing per-site made it impossible to receive a
  * site on a fresh empty CMS (no active site = no place to put tokens).
  */
-import { randomBytes } from "node:crypto";
-import { existsSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { createHash, randomBytes } from "node:crypto";
+import { existsSync, readFileSync, mkdirSync } from "node:fs";
 import path from "node:path";
+import { writePrivateFile } from "../private-file";
 import { getActiveSitePaths } from "../site-paths";
 import { getAdminDataDir } from "../site-registry";
 
@@ -33,6 +34,15 @@ export interface BeamToken {
   label?: string;
 }
 
+/** What is written to disk: the fingerprint and a masked form, never the token itself. */
+interface StoredBeamToken extends Omit<BeamToken, "token"> {
+  tokenHash: string;
+  token: string;
+}
+
+const hashToken = (value: string) => createHash("sha256").update(value).digest("hex");
+const maskToken = (value: string) => `${value.slice(0, 10)}...${value.slice(-4)}`;
+
 const TOKEN_PREFIX = "beam_";
 const TOKEN_EXPIRY_MS = 60 * 60 * 1000; // 1 hour
 
@@ -40,7 +50,7 @@ function getTokensPath(dataDir: string): string {
   return path.join(dataDir, "beam-tokens.json");
 }
 
-function loadTokens(dataDir: string): BeamToken[] {
+function loadTokens(dataDir: string): StoredBeamToken[] {
   const filePath = getTokensPath(dataDir);
   if (!existsSync(filePath)) return [];
   try {
@@ -50,9 +60,9 @@ function loadTokens(dataDir: string): BeamToken[] {
   }
 }
 
-function saveTokens(dataDir: string, tokens: BeamToken[]): void {
+function saveTokens(dataDir: string, tokens: StoredBeamToken[]): void {
   mkdirSync(dataDir, { recursive: true });
-  writeFileSync(getTokensPath(dataDir), JSON.stringify(tokens, null, 2));
+  writePrivateFile(getTokensPath(dataDir), JSON.stringify(tokens, null, 2));
 }
 
 /** Admin-level beam-tokens.json path (F138-C canonical). */
@@ -92,7 +102,7 @@ export async function generateBeamToken(label?: string): Promise<BeamToken> {
   const active = tokens.filter(
     (t) => !t.used && new Date(t.expiresAt).getTime() > now,
   );
-  active.push(token);
+  active.push({ ...token, token: maskToken(token.token), tokenHash: hashToken(token.token) });
   saveTokens(dir, active);
 
   return token;
@@ -113,11 +123,13 @@ export async function validateAndConsumeBeamToken(
 ): Promise<BeamToken | null> {
   const now = Date.now();
 
+  const hash = hashToken(tokenValue);
+
   // Try admin-level first.
   const adminDir = adminTokensDir();
   const adminTokens = loadTokens(adminDir);
   const adminIdx = adminTokens.findIndex(
-    (t) => t.token === tokenValue && !t.used && new Date(t.expiresAt).getTime() > now,
+    (t) => t.tokenHash === hash && !t.used && new Date(t.expiresAt).getTime() > now,
   );
   if (adminIdx !== -1) {
     adminTokens[adminIdx].used = true;
@@ -128,7 +140,7 @@ export async function validateAndConsumeBeamToken(
   // Fall back to legacy site-level path.
   const legacyTokens = loadTokens(legacyDataDir);
   const legacyIdx = legacyTokens.findIndex(
-    (t) => t.token === tokenValue && !t.used && new Date(t.expiresAt).getTime() > now,
+    (t) => t.tokenHash === hash && !t.used && new Date(t.expiresAt).getTime() > now,
   );
   if (legacyIdx === -1) return null;
 

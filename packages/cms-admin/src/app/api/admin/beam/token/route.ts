@@ -41,10 +41,9 @@ export async function GET() {
 
   try {
     const tokens = await listActiveBeamTokens();
-    // Mask tokens for display (show first 10 + last 4 chars)
-    const masked = tokens.map((t) => ({
-      ...t,
-      token: t.token.slice(0, 10) + "..." + t.token.slice(-4),
+    // Stored tokens are already masked; only the fingerprint is left out here.
+    const masked = tokens.map((tok) => ({
+      token: tok.token, createdAt: tok.createdAt, expiresAt: tok.expiresAt, used: tok.used, label: tok.label,
     }));
     return NextResponse.json({ tokens: masked });
   } catch (err) {

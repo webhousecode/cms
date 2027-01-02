@@ -1,4 +1,5 @@
 import bcrypt from "bcryptjs";
+import { writePrivateFile } from "./private-file";
 import { SignJWT, jwtVerify } from "jose";
 import fs from "fs/promises";
 import path from "path";
@@ -43,6 +44,8 @@ export interface User {
 }
 
 export interface TotpConfig {
+  /** 30-second step of the last accepted code: a code works once. */
+  lastUsedStep?: number;
   secret: string; // base32 — used by otpauth lib
   createdAt: string;
   lastUsedAt?: string;
@@ -167,7 +170,7 @@ export async function createUser(
   };
   users.push(user);
   const filePath = await getUsersFilePath();
-  await fs.writeFile(filePath, JSON.stringify(users, null, 2));
+  writePrivateFile(filePath, JSON.stringify(users, null, 2));
   return user;
 }
 
@@ -231,7 +234,7 @@ export async function updateUser(
 
   users[idx] = user;
   const filePath = await getUsersFilePath();
-  await fs.writeFile(filePath, JSON.stringify(users, null, 2));
+  writePrivateFile(filePath, JSON.stringify(users, null, 2));
   return user;
 }
 
@@ -263,7 +266,7 @@ export async function deleteUser(id: string): Promise<void> {
   }
   users.splice(idx, 1);
   const filePath = await getUsersFilePath();
-  await fs.writeFile(filePath, JSON.stringify(users, null, 2));
+  writePrivateFile(filePath, JSON.stringify(users, null, 2));
 }
 
 /** Low-level: replace a user record (used by webauthn for passkey mutations). */
@@ -273,7 +276,7 @@ export async function saveUser(updated: User): Promise<void> {
   if (idx === -1) throw new Error((await serverT())("system.auth.userNotFound"));
   users[idx] = updated;
   const filePath = await getUsersFilePath();
-  await fs.writeFile(filePath, JSON.stringify(users, null, 2));
+  writePrivateFile(filePath, JSON.stringify(users, null, 2));
 }
 
 export async function getUserById(id: string): Promise<User | null> {

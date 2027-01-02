@@ -1,4 +1,5 @@
 import fs from "fs/promises";
+import { writePrivateFile } from "./private-file";
 import { ROLE_PERMISSIONS } from "./permissions-shared";
 import path from "path";
 import crypto from "crypto";
@@ -43,7 +44,7 @@ export async function readMcpConfig(): Promise<McpConfig> {
 export async function writeMcpConfig(config: McpConfig): Promise<void> {
   const filePath = await getConfigPath();
   await fs.mkdir(path.dirname(filePath), { recursive: true });
-  await fs.writeFile(filePath, JSON.stringify(config, null, 2));
+  writePrivateFile(filePath, JSON.stringify(config, null, 2));
 }
 
 function maskKey(key: string): string {

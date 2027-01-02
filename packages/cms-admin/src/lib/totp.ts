@@ -125,9 +125,12 @@ export async function verifyLoginCode(user: User, code: string): Promise<boolean
   const totp = buildTotp(user.totp.secret, user.email);
   const delta = totp.validate({ token: cleaned, window: 1 });
   if (delta !== null) {
+    // A code seen over someone's shoulder or in a log must not open a second session.
+    const step = Math.floor(Date.now() / 30_000) + delta;
+    if (step <= (user.totp.lastUsedStep ?? 0)) return false;
     await saveUser({
       ...user,
-      totp: { ...user.totp, lastUsedAt: new Date().toISOString() },
+      totp: { ...user.totp, lastUsedStep: step, lastUsedAt: new Date().toISOString() },
     });
     return true;
   }

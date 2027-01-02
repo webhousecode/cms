@@ -12,6 +12,7 @@
  * Format: `wh_<32 random hex>`; displayPrefix = first 10 chars for grep-
  * friendly listing without leaking the secret.
  */
+import { writePrivateFile } from "./private-file";
 import crypto from "crypto";
 import path from "path";
 import fs from "fs/promises";
@@ -134,7 +135,7 @@ async function loadStore(): Promise<TokenStore> {
 async function saveStore(store: TokenStore): Promise<void> {
   const filePath = getStorePath();
   await fs.mkdir(path.dirname(filePath), { recursive: true });
-  await fs.writeFile(filePath, JSON.stringify(store, null, 2));
+  writePrivateFile(filePath, JSON.stringify(store, null, 2));
 }
 
 // ─── Legacy scopes → F134 rules shim ──────────────────────────────

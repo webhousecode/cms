@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
+import { authAttemptLimited, clientIp as limiterIp, tooManyAttempts } from "@/lib/auth-rate-limit";
+import { secretsEqual } from "@/lib/constant-time";
 import { existsSync, writeFileSync, mkdirSync } from "node:fs";
 import path from "node:path";
 import { getUsers, createUser, createToken, COOKIE_NAME } from "@/lib/auth";
@@ -96,6 +98,10 @@ export async function POST(request: NextRequest) {
   const ip = clientIp(request);
 
   try {
+    if (authAttemptLimited("setup", limiterIp(request.headers))) {
+      return NextResponse.json(await tooManyAttempts(), { status: 429 });
+    }
+
     // Layer 1: marker file beats everything.
     if (isSetupComplete()) {
       await logAttempt("auth.setup.blocked", { reason: "setup-complete-marker" }, ip);
@@ -129,7 +135,7 @@ export async function POST(request: NextRequest) {
           error: t("errApi.authSetup.disabled"),
         }, { status: 403 });
       }
-      if (!body.setupToken || body.setupToken !== expectedToken) {
+      if (!body.setupToken || !secretsEqual(body.setupToken, expectedToken)) {
         await logAttempt("auth.setup.blocked", { reason: "bad-setup-token", email: body.email }, ip);
         return NextResponse.json({ error: t("errApi.authSetup.invalidToken") }, { status: 403 });
       }

@@ -2,7 +2,7 @@ import { findLanHost } from "@/lib/lan-host";
 import { NextRequest, NextResponse } from "next/server";
 import os from "os";
 import QRCode from "qrcode";
-import { createQrSession } from "@/lib/qr-sessions";
+import { createQrSession, LOGIN_QR_TTL_MS } from "@/lib/qr-sessions";
 import { getServerTSafe } from "@/i18n/server";
 
 /**
@@ -19,7 +19,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: t("errApi.authQr.disabled") }, { status: 404 });
   }
   const ua = req.headers.get("user-agent") ?? undefined;
-  const session = createQrSession(ua);
+  const session = createQrSession(ua, LOGIN_QR_TTL_MS);
 
   // Build the URL the mobile app / approver will open
   const fwdHost = req.headers.get("x-forwarded-host");

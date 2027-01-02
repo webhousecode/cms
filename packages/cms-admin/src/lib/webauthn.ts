@@ -147,11 +147,18 @@ export async function buildAuthenticationOptions(
   return { options, userId: user?.id };
 }
 
+/** Accepted login challenges, kept past the cookie's lifetime (one machine; see auth-rate-limit). */
+const usedChallenges = new Map<string, number>();
+
 export async function confirmAuthentication(
   response: AuthenticationResponseJSON,
   rp: { rpID: string; origin: string },
   expectedChallenge: string,
 ): Promise<User> {
+  // The challenge lives in the caller's cookie, so a captured request could be sent again.
+  if ((usedChallenges.get(expectedChallenge) ?? 0) > Date.now()) {
+    throw new Error((await serverT())("system.auth.authFailed"));
+  }
   // Look up the user by credential ID (response.id)
   const { getUsers } = await import("./auth");
   const users = await getUsers();
@@ -174,6 +181,9 @@ export async function confirmAuthentication(
   });
 
   if (!verification.verified) throw new Error((await serverT())("system.auth.authFailed"));
+
+  for (const [c, until] of usedChallenges) if (until <= Date.now()) usedChallenges.delete(c);
+  usedChallenges.set(expectedChallenge, Date.now() + 10 * 60 * 1000);
 
   // Update counter + lastUsedAt
   const updatedPasskeys = user.passkeys!.map((p) =>

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { authAttemptLimited, tooManyAttempts } from "@/lib/auth-rate-limit";
 import { cookies } from "next/headers";
 import { getSessionUser, getUserById } from "@/lib/auth";
 import { disableTotp } from "@/lib/totp";
@@ -26,6 +27,9 @@ export async function DELETE(req: NextRequest) {
   if (!session) return NextResponse.json({ error: t("errApi.common.unauthorized") }, { status: 401 });
   const body = (await req.json().catch(() => ({}))) as { code?: string };
   if (!body.code) return NextResponse.json({ error: t("errApi.common.missingCode") }, { status: 400 });
+  if (authAttemptLimited("totp-disable", session.id)) {
+    return NextResponse.json(await tooManyAttempts(), { status: 429 });
+  }
   try {
     await disableTotp(session.id, body.code);
     return NextResponse.json({ ok: true });
