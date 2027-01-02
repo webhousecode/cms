@@ -64,12 +64,18 @@ fi
 if [ -f /app/docs-app/server.js ]; then
   (
     cd /app/docs-app
+    # The docs app gets only what it reads — not the admin's secrets.
+    set -- PATH="$PATH" HOME="$HOME" NODE_ENV=production PORT=3036 HOSTNAME=127.0.0.1 KEEP_ALIVE_TIMEOUT=65000
+    for name in ANTHROPIC_API_KEY CMS_REPO CONTENT_DIR GITHUB_TOKEN REVALIDATE_SECRET SUPABASE_URL SUPABASE_SERVICE_KEY; do
+      eval "value=\${$name-}"
+      if [ -n "$value" ]; then set -- "$@" "$name=$value"; fi
+    done
     while true; do
       # KEEP_ALIVE_TIMEOUT: hold idle connections longer than cms-admin's
       # proxy does, so the proxy always closes first. At Node's default 5 s the
       # docs server closed sockets the proxy was about to reuse → sporadic
       # "Failed to proxy … read ECONNRESET" (measured 11/11-2026).
-      PORT=3036 HOSTNAME=127.0.0.1 KEEP_ALIVE_TIMEOUT=65000 node server.js
+      env -i "$@" node server.js
       echo "[start] docs app exited ($?) — restarting in 2s"
       sleep 2
     done
