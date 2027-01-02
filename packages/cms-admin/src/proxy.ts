@@ -470,7 +470,7 @@ export async function proxy(request: NextRequest) {
   // add a passkey or strip 2FA from the account. It may read /api/auth/me
   // (its allowlist) and nothing else under /api/auth/.
   const actingDoor = ["/api/admin/invitations/", "/api/publish-scheduled", "/api/beam/"].some((d) => pathname.startsWith(d));
-  if (isPublicPrefix && (pathname.startsWith("/api/auth/") || actingDoor) && pathname !== "/api/auth/me") {
+  if (isPublicPrefix && (actingDoor || pathname.startsWith("/api/auth/") && pathname !== "/api/auth/me")) {
     const sessionCookie = request.cookies.get(COOKIE_NAME)?.value;
     if (sessionCookie) {
       try {
