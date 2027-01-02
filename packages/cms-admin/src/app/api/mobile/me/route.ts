@@ -1,6 +1,5 @@
 import { findLanHost } from "@/lib/lan-host";
 import { NextResponse, type NextRequest } from "next/server";
-import { createHash } from "crypto";
 import os from "os";
 import path from "path";
 import { existsSync } from "fs";
@@ -22,13 +21,6 @@ function rewriteLocalhostUrl(url: string | undefined): string | undefined {
   return url.replace(/\/(localhost|127\.0\.0\.1|0\.0\.0\.0)/, `/${lan}`);
 }
 
-function resolveAvatarUrl(user: { email: string; githubUsername?: string }): string {
-  if (user.githubUsername) {
-    return `https://github.com/${user.githubUsername}.png?size=128`;
-  }
-  const hash = createHash("md5").update(user.email.toLowerCase().trim()).digest("hex");
-  return `https://www.gravatar.com/avatar/${hash}?s=128&d=404`;
-}
 
 /**
  * Wrap a preview URL so the mobile app can always reach it.
@@ -175,7 +167,7 @@ export async function GET(req: NextRequest) {
       email: user.email,
       name: user.name,
       role,
-      avatarUrl: resolveAvatarUrl(user),
+      avatarUrl: "",
     },
     permissions: resolvePermissions(role),
     sites,

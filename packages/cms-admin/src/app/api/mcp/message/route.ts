@@ -1,4 +1,5 @@
 /* i18n-ignore-file: MCP protocol endpoint — tool results, errors and server info are returned to an AI client, not shown to a person */
+import { mcpAdminSessions } from "@/lib/mcp-admin-sessions";
 import { type NextRequest, NextResponse } from "next/server";
 import { readJsonLimited, MCP_MAX_BODY_BYTES, MCP_JSON_SHAPE_LIMITS } from "@/lib/read-json-limited";
 import { getTransportSession, checkRateLimit } from "@webhouse/cms-mcp-client";
@@ -18,7 +19,8 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Missing sessionId query parameter" }, { status: 400 });
   }
 
-  const transport = getTransportSession(sessionId);
+  // Security W53 L6 — an admin session is answered only by the route that asks for its key.
+  const transport = mcpAdminSessions.has(sessionId) ? undefined : getTransportSession(sessionId);
   if (!transport) {
     return NextResponse.json({ error: "Session not found or expired" }, { status: 404 });
   }

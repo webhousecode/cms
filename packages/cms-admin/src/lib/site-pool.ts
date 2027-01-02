@@ -89,7 +89,7 @@ export async function resolveToken(token: string): Promise<string> {
       console.log(`[resolveToken] step 2: dataDir=${dataDir}, trying ${tokenPath}`);
       const raw = await fs.readFile(tokenPath, "utf-8");
       const stored = JSON.parse(raw) as { token?: string };
-      console.log(`[resolveToken] step 2: read ${raw.length} bytes, token=${stored.token?.slice(0,8)}…`);
+      console.log(`[resolveToken] step 2: read ${raw.length} bytes`);
       if (stored.token) return stored.token;
     } catch (e) {
       console.log(`[resolveToken] step 2 failed:`, e instanceof Error ? e.message : String(e));

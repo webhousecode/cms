@@ -1,15 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { createHash } from "crypto";
 import { createToken, verifyPassword } from "@/lib/auth";
 import { legacyLoginAllowed, legacyLoginRefused } from "@/lib/bid";
 import { authAttemptLimited, clientIp, tooManyAttempts } from "@/lib/auth-rate-limit";
 import { getServerTSafe } from "@/i18n/server";
 
-function resolveAvatarUrl(user: { email: string; githubUsername?: string }): string {
-  if (user.githubUsername) return `https://github.com/${user.githubUsername}.png?size=128`;
-  const hash = createHash("md5").update(user.email.toLowerCase().trim()).digest("hex");
-  return `https://www.gravatar.com/avatar/${hash}?s=128&d=404`;
-}
 
 /**
  * POST /api/mobile/login
@@ -57,7 +51,7 @@ export async function POST(req: NextRequest) {
       id: user.id,
       email: user.email,
       name: user.name,
-      avatarUrl: resolveAvatarUrl(user),
+      avatarUrl: "",
     },
   });
 }

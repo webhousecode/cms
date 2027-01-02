@@ -1,4 +1,5 @@
 /* i18n-ignore-file: MCP protocol endpoint — tool results, errors and server info are returned to an AI client, not shown to a person */
+import { mcpAdminSessions } from "@/lib/mcp-admin-sessions";
 import { type NextRequest, NextResponse } from "next/server";
 import { NextSSETransport, registerTransportSession } from "@webhouse/cms-mcp-client";
 import { createAdminMcpServer, initAuditLog, type AiGenerator, type AdminServices } from "@webhouse/cms-mcp-server";
@@ -419,6 +420,7 @@ export async function GET(request: NextRequest) {
   const messageUrl = `${origin}/api/mcp/admin/message?sessionId=${sessionId}`;
   const transport = new NextSSETransport(sessionId, messageUrl);
   registerTransportSession(transport);
+  mcpAdminSessions.add(sessionId); // Security W53 L6
 
   const server = createAdminMcpServer({
     content: cms.content,
