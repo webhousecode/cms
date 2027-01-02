@@ -68,8 +68,10 @@
       "shadcn>zod": "^4.6.6",
       "@shadcn/registry>zod": "^4.6.6",
       "happy-dom": ">=21.0.4",
-      "@capacitor/cli>tar": ">=8.0.0",
-      "vite@>=7 <7.3.8": "^7.3.8"
+      "@capacitor/cli>tar": ">=8.1.5",
+      "vite@>=7 <7.3.8": "^7.3.8",
+      "js-yaml@<3.15.3": "^3.15.3",
+      "domutils@<4.1.0": "^4.1.0"
     }
   }
 }
